@@ -2,6 +2,10 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
+## 2026-12-02 (passerelles entre outils)
+- Réglages : sources de liens détectées dans le document (membres d'un même groupe, présents à une même rencontre, équipe ou porteurs d'un même projet, participants d'une même réunion), ajoutées d'un clic.
+- README : coquille corrigée dans « Données partagées ».
+
 ## 2026-11-28 (statut de l'éditeur)
 - Barre de l'éditeur : le statut affiche « Non enregistré » (au lieu de « Modifications non enregistrées »), plus court ; la barre ne passe plus sur deux lignes sur un écran étroit.
 

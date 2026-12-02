@@ -144,6 +144,23 @@
     };
   }
 
+  // Participations proposées à partir des tables des autres outils (projets, groupes, présences, réunions), quand elles
+  // citent des acteurs affichés et ne sont pas déjà réglées. Rien n'est ajouté sans un clic.
+  var PARTICIPATIONS_CONNUES = [
+    { table: 'Projets', membres: 'Equipe', groupe: '', libelle: 'Même projet (équipe)' },
+    { table: 'Projets', membres: 'Porteurs', groupe: '', libelle: 'Même projet (porteurs)' },
+    { table: 'Groupes', membres: 'Membres', groupe: '', libelle: 'Même groupe' },
+    { table: 'Presences', membres: 'Personne', groupe: 'Reunion', libelle: 'Présents à une même rencontre', condition: { colonne: 'Presence', valeur: 'Présent' } },
+    { table: 'Reunions', membres: 'Participants_fiches', groupe: '', libelle: 'Même réunion' }];
+  function participationsDetectees(b) {
+    var cibles = (b.acteurs || []).map(function (a) { return a.table; });
+    return PARTICIPATIONS_CONNUES.filter(function (x) {
+      if (!colonne(x.table, x.membres) || (x.groupe && !colonne(x.table, x.groupe)) || (x.condition && !colonne(x.table, x.condition.colonne))) return false;
+      var c = cibleRef(x.table, x.membres);
+      if (c && cibles.indexOf(c) < 0) return false;
+      return !(b.participations || []).some(function (p) { return p.table === x.table && p.membres === x.membres; });
+    });
+  }
   // Réglages par défaut : tables d'acteurs, table de liens et références détectées dans le document.
   function optionsCompletes(o) {
     o = JSON.parse(JSON.stringify(o || {}));
@@ -995,6 +1012,11 @@
         '<div class="fr-input-group"><label class="fr-label" for="rg-pl' + k + '">Libellé</label><input class="fr-input fr-input--sm" id="rg-pl' + k + '" data-reglage="participations.' + k + '.libelle" value="' + esc(p.libelle || '') + '"></div></div>' +
         '<button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-delete-line fr-btn--icon-left" data-retirer-participation="' + k + '">Retirer</button></div>';
     });
+    var sugg = participationsDetectees(b);
+    if (sugg.length) {
+      h += '<div class="fr-callout fr-callout--sm fr-my-2w"><p class="fr-callout__text fr-text--sm">Sources détectées dans ce document : les liens se calculent à partir des données déjà saisies par les autres outils, sans rien ressaisir.</p><ul class="fr-text--sm">' +
+        sugg.map(function (x, i) { return '<li>' + esc(x.libelle) + ' <span class="fr-text--xs">(' + esc(x.table + '.' + x.membres) + ')</span> <button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline" data-suggestion="' + i + '">Ajouter</button></li>'; }).join('') + '</ul></div>';
+    }
     h += '<button type="button" class="fr-btn fr-btn--sm fr-btn--secondary fr-icon-add-line fr-btn--icon-left" data-action="ajouter-participation">Ajouter une source</button>' +
       '<h3 class="fr-h6 fr-mt-3w">Affichage</h3>' +
       '<div class="fr-select-group"><label class="fr-label" for="rg-couleur">Couleur des acteurs</label><select class="fr-select fr-select--sm" id="rg-couleur" data-reglage="couleurPar"><option value="categorie"' + (b.couleurPar === 'categorie' ? ' selected' : '') + '>Selon la table</option><option value="type"' + (b.couleurPar === 'type' ? ' selected' : '') + '>Selon le type</option></select></div>' +
@@ -1108,6 +1130,11 @@
     if (a === 'ajouter-participation') {
       var t = meta.tables.filter(function (x) { return x !== etat.brouillon.liens; })[0];
       etat.brouillon.participations.push({ table: t, membres: (meta.colonnes[t][0] || {}).colId, groupe: '', libelle: 'Participation commune' });
+      rendreReglages(); if (configLab) configLab.modifie(true); return;
+    }
+    if (el.hasAttribute('data-suggestion')) {
+      var sg = participationsDetectees(etat.brouillon)[num(el.getAttribute('data-suggestion'))];
+      if (sg) etat.brouillon.participations.push(JSON.parse(JSON.stringify(sg)));
       rendreReglages(); if (configLab) configLab.modifie(true); return;
     }
     if (el.hasAttribute('data-retirer-participation')) { etat.brouillon.participations.splice(num(el.getAttribute('data-retirer-participation')), 1); rendreReglages(); if (configLab) configLab.modifie(true); return; }
