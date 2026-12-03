@@ -2,6 +2,9 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
+## 2026-12-03 (statistiques de visite)
+- Onglet *Statistiques* dans l'éditeur : visites des pages du document (pages publiques et vues dans Grist) par jour ou par mois, par heure et par page. Compteur commun à tous les widgets (`commun/visites.js`) : une table `Visites` et un formulaire publié (droit d'ajout seul), créés d'un clic ; rien qui identifie une personne (ni adresse, ni cookie) ; robots déclarés, navigateurs pilotés et pages restées moins de 3 secondes sans action non comptés. Facultatif : sans mise en route, rien ne change.
+
 ## 2026-12-02 (passerelles entre outils)
 - Réglages : sources de liens détectées dans le document (membres d'un même groupe, présents à une même rencontre, équipe ou porteurs d'un même projet, participants d'une même réunion), ajoutées d'un clic.
 - README : coquille corrigée dans « Données partagées ».
