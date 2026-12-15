@@ -1246,7 +1246,7 @@
   var configLab = null, zoneConfig = document.getElementById('gg-coque'), pageEditee = null, brutAvantApercu = null;
   function monterCoque() {
     if (configLab || !zoneConfig || !window.ConfigLab) return;
-    pageEditee = JSON.parse(JSON.stringify(options.page || { marque: '', titre: 'Liens entre acteurs', pied: { accessibilite: '' } }));
+    pageEditee = JSON.parse(JSON.stringify(options.page || { marque: 'République\nfrançaise', titre: 'Liens entre acteurs', pied: { accessibilite: '' } }));
     configLab = window.ConfigLab.monter(zoneConfig, {
       nom: 'Widget graphe',
       vue: { libelle: 'Graphe', element: document.querySelector('.gg-cadre') },
