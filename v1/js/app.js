@@ -1038,9 +1038,25 @@
     panneau.innerHTML = (etat.panneau === 'fiche' && x) ? vueFiche(x) : vueFiltres();
   }
   // Les réglages vivent dans l'onglet Réglages, hors du panneau.
-  var zoneReg = document.createElement('div');
+  // Réglages en sous-onglets : général (titre, tables d'acteurs), liens, affichage, organigramme.
+  // Chaque sous-onglet reçoit sa propre zone ; les écouteurs sont posés sur toutes.
+  var zonesReg = {};
+  ['reglages', 'liens', 'affichage', 'organigramme'].forEach(function (k) { var d = document.createElement('div'); d.id = 'gg-reglages-' + k; zonesReg[k] = d; });
+  var zoneReg = zonesReg.reglages;
   zoneReg.id = 'gg-reglages-zone';
-  function rendreReglages() { if (zoneReg) zoneReg.innerHTML = vueReglages(); }
+  function dansReglages(n) { return Object.keys(zonesReg).some(function (k) { return zonesReg[k].contains(n); }); }
+  var REPERES = { liens: '<h3 class="fr-h6 fr-mt-2w">Liens</h3>', affichage: '<h3 class="fr-h6 fr-mt-3w">Affichage</h3>', organigramme: '<h3 class="fr-h6 fr-mt-3w">Organigramme</h3>' };
+  var TITRES_REG = { liens: 'Liens', affichage: 'Affichage', organigramme: 'Organigramme' };
+  function rendreReglages() {
+    var h = vueReglages();
+    var pl = h.indexOf(REPERES.liens), pa = h.indexOf(REPERES.affichage), po = h.indexOf(REPERES.organigramme), pb = h.lastIndexOf('<ul class="fr-btns-group');
+    if (pl < 0 || pa < 0 || po < 0 || pb < 0) { zoneReg.innerHTML = h; return; }
+    var t = function (k, de, a) { return '<h2 class="fr-h5">' + TITRES_REG[k] + '</h2>' + h.slice(de + REPERES[k].length, a); };
+    zonesReg.reglages.innerHTML = h.slice(0, pl) + h.slice(pb);
+    zonesReg.liens.innerHTML = t('liens', pl, pa);
+    zonesReg.affichage.innerHTML = t('affichage', pa, po);
+    zonesReg.organigramme.innerHTML = t('organigramme', po, pb);
+  }
   function rafraichirReglages() {
     if (configLab && configLab.estModifie()) return;
     etat.brouillon = null; rendreReglages();
@@ -1061,7 +1077,7 @@
   var rendreApres = false;
   function rendreSiLibre() {
     var a = document.activeElement;
-    if (a && (panneau.contains(a) || zoneReg.contains(a)) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { rendreApres = true; rendreVue(); return; }
+    if (a && (panneau.contains(a) || dansReglages(a)) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { rendreApres = true; rendreVue(); return; }
     rendre();
   }
   panneau.addEventListener('focusout', function (e) {
@@ -1111,7 +1127,7 @@
     o[c[c.length - 1]] = v;
   }
 
-  function ecouter(ev, fn) { panneau.addEventListener(ev, fn); zoneReg.addEventListener(ev, fn); }
+  function ecouter(ev, fn) { panneau.addEventListener(ev, fn); Object.keys(zonesReg).forEach(function (k) { zonesReg[k].addEventListener(ev, fn); }); }
   ecouter('click', function (e) {
     var el = e.target.closest('button');
     if (!el || el.disabled) return;
@@ -1251,9 +1267,11 @@
       nom: 'Widget graphe',
       vue: { libelle: 'Graphe', element: document.querySelector('.gg-cadre') },
       page: pageEditee,
-      onglets: [{ id: 'reglages', libelle: 'Réglages', rendre: function (zone) {
-        zone.innerHTML = '<div class="cl-panneau"></div>'; zone.firstChild.appendChild(zoneReg); rendreReglages();
-      } }],
+      onglets: [['reglages', 'Général'], ['liens', 'Liens'], ['affichage', 'Affichage'], ['organigramme', 'Organigramme']].map(function (o) {
+        return { id: o[0], libelle: o[1], rendre: function (zone) {
+          zone.innerHTML = '<div class="cl-panneau"></div>'; zone.firstChild.appendChild(zonesReg[o[0]]); rendreReglages();
+        } };
+      }),
       // Aperçu réel : le graphe lui-même s'affiche sous l'en-tête, avec les réglages en cours (même non enregistrés).
       surApercu: function (ouvert) {
         if (ouvert) {

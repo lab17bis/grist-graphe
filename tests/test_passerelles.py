@@ -16,7 +16,7 @@ def ouvrir(b, mock, erreurs):
     pg.evaluate('m => { window.MOCK = m; charger(); }', mock)
     return pg, pg.frame_locator('#w')
 def reglages(pg, f):
-    f.locator('.cl-barre .cl-onglets label', has_text='Réglages').click(); pg.wait_for_timeout(800)
+    f.locator('.cl-barre .cl-onglets label', has_text='Réglages').click(); f.locator('.cl-sous label', has_text='Liens').click(); pg.wait_for_timeout(800)
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROME') or None, args=['--no-sandbox'])
     erreurs = []

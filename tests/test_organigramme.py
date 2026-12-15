@@ -39,7 +39,7 @@ with sync_playwright() as p:
     verifier('organigramme : clic sur un acteur ouvre sa fiche', pg.locator('#gg-panneau [data-action=retour]').count() == 1 and cible['name'] in pg.locator('#gg-panneau').inner_text())
     pg.locator('#gg-panneau [data-action=retour]').click()
     # Réglages : sens horizontal, autres liens, vue à l'ouverture.
-    pg.locator('.cl-barre .cl-onglets label', has_text='Réglages').click(); pg.wait_for_selector('#rg-sens', state='attached')
+    pg.locator('.cl-barre .cl-onglets label', has_text='Réglages').click(); pg.locator('.cl-sous label', has_text='Organigramme').click(); pg.wait_for_selector('#rg-sens', state='attached')
     verifier('réglages : rubrique Organigramme', pg.locator('#rg-vue option').count() == 2 and pg.locator('#rg-sens option').count() == 2)
     pg.select_option('#rg-sens', 'horizontal'); pg.select_option('#rg-vue', 'organigramme'); pg.locator('label[for=rg-orgl]').click()
     pg.get_by_role('button', name='Enregistrer').click(); pg.wait_for_timeout(600)
