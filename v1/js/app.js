@@ -795,11 +795,29 @@
       }).join('')) + '</div>';
   }
 
+  // Demande de confirmation avant une suppression définitive : fenêtre modale du DSFR, portée par l'élément <dialog> du
+  // navigateur (focus gardé dans la fenêtre, touche Échap, retour au bouton d'origine). « Annuler » reçoit le focus.
+  function confirmer(titre, texte, bouton, suite) {
+    var origine = document.activeElement, d = document.createElement('dialog');
+    d.className = 'fr-modal fr-modal--opened'; d.setAttribute('aria-labelledby', 'gg-modale-titre');
+    d.innerHTML = '<div class="fr-container fr-container--fluid fr-container-md"><div class="fr-grid-row fr-grid-row--center"><div class="fr-col-12 fr-col-md-8 fr-col-lg-6"><div class="fr-modal__body">' +
+      '<div class="fr-modal__header"><button type="button" class="fr-btn--close fr-btn" data-non>Fermer</button></div>' +
+      '<div class="fr-modal__content"><h1 class="fr-modal__title" id="gg-modale-titre">' + esc(titre) + '</h1><p>' + esc(texte) + '</p></div>' +
+      '<div class="fr-modal__footer"><ul class="fr-btns-group fr-btns-group--right fr-btns-group--inline-reverse fr-btns-group--inline-lg"><li><button type="button" class="fr-btn" data-oui>' + esc(bouton) + '</button></li>' +
+      '<li><button type="button" class="fr-btn fr-btn--secondary" data-non autofocus>Annuler</button></li></ul></div></div></div></div></div>';
+    d.addEventListener('click', function (e) {
+      if (e.target === d || e.target.closest('[data-non]')) d.close();
+      else if (e.target.closest('[data-oui]')) { d.close(); suite(); }
+    });
+    d.addEventListener('close', function () { d.remove(); if (origine && document.contains(origine)) origine.focus(); });
+    document.body.appendChild(d); d.showModal();
+  }
+
   // douce : passer d'une disposition à l'autre en glissant, sans tout redessiner.
   function rendreVue(douce) {
     majBoutonMouvement();
     if (etat.configOuverte) return;   // la vue est masquée pendant la configuration
-    document.querySelectorAll('[data-vue]').forEach(function (b) { var actif = b.getAttribute('data-vue') === etat.vue; b.classList.toggle('fr-btn--secondary', !actif); b.setAttribute('aria-pressed', String(actif)); });
+    document.querySelectorAll('[data-vue]').forEach(function (b) { b.checked = b.getAttribute('data-vue') === etat.vue; });
     var zone = document.getElementById('gg-graphe'), liste = document.getElementById('gg-liste'), info = document.getElementById('gg-info');
     info.innerHTML = '';
     if (etat.vue === 'liste') { zone.hidden = true; liste.hidden = false; liste.innerHTML = vueListeHtml(); return; }
@@ -878,9 +896,9 @@
     var an = analyser(), mode = modeRegroupement();
     var h = '<fieldset class="fr-fieldset gg-filtre gg-analyse"><legend class="fr-fieldset__legend fr-text--md">Analyse du réseau</legend>' +
       '<div class="fr-fieldset__element"><div class="fr-select-group"><label class="fr-label" for="gg-regrouper">Regrouper les acteurs</label>' +
-      '<select class="fr-select fr-select--sm" id="gg-regrouper" data-analyse="regrouper">' + choix(REGROUPEMENTS, mode) + '</select></div></div>' +
+      '<select class="fr-select" id="gg-regrouper" data-analyse="regrouper">' + choix(REGROUPEMENTS, mode) + '</select></div></div>' +
       '<div class="fr-fieldset__element"><div class="fr-select-group"><label class="fr-label" for="gg-taille">Taille des acteurs<span class="fr-hint-text">Passerelle : acteur par qui passent beaucoup de chemins entre les autres.</span></label>' +
-      '<select class="fr-select fr-select--sm" id="gg-taille" data-analyse="taille">' + choix(TAILLES, modeTaille()) + '</select></div></div>';
+      '<select class="fr-select" id="gg-taille" data-analyse="taille">' + choix(TAILLES, modeTaille()) + '</select></div></div>';
     if (an.mode && an.groupes.length) {
       var nb = an.groupes.filter(function (gr) { return !gr.isoles; }).length;
       h += '<div class="fr-fieldset__element"><p class="fr-text--xs fr-mb-1w">' + (an.mode === 'communautes' ? pluriel(nb, 'communauté détectée', 'communautés détectées') + ' : les acteurs très liés entre eux sont rassemblés. ' : '') +
@@ -926,6 +944,17 @@
     return h + datalist();
   }
 
+  // Modifier un lien : le formulaire s'ouvre sous le lien. Les deux acteurs ne changent pas (sinon, supprimer et recréer).
+  function formulaireLien(a, autre, types) {
+    var l = types.indexOf(a.type) < 0 ? [a.type].concat(types) : types, i = a.rowId;
+    return '<form data-form="modifier-lien" data-id="' + i + '" class="gg-lien-edition"><p class="fr-text--sm fr-mb-1w"><strong>Lien avec ' + esc(autre.nom) + '</strong></p>' +
+      '<div class="fr-select-group"><label class="fr-label" for="gg-mt-' + i + '">Nature du lien</label><select class="fr-select" id="gg-mt-' + i + '" name="type">' + l.map(function (t) { return '<option' + (t === a.type ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="fr-select-group"><label class="fr-label" for="gg-mf-' + i + '">Force</label><select class="fr-select" id="gg-mf-' + i + '" name="force">' + [[1, 'faible'], [2, 'moyenne'], [3, 'forte']].map(function (f) { return '<option value="' + f[0] + '"' + (f[0] === a.force ? ' selected' : '') + '>' + f[0] + ' – ' + f[1] + '</option>'; }).join('') + '</select></div>' +
+      '<div class="fr-select-group"><label class="fr-label" for="gg-ms-' + i + '">Sens<span class="fr-hint-text">À sens unique : de ' + esc(a.source.nom) + ' vers ' + esc(a.target.nom) + '.</span></label><select class="fr-select" id="gg-ms-' + i + '" name="sens">' + SENS.map(function (s, k) { return '<option' + ((a.sens === 'unique') === (k === 1) ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></div>' +
+      '<div class="fr-input-group"><label class="fr-label" for="gg-mn-' + i + '">Précision<span class="fr-hint-text">Facultatif</span></label><input class="fr-input" id="gg-mn-' + i + '" name="note" value="' + esc(a.note) + '"></div>' +
+      '<ul class="fr-btns-group fr-btns-group--inline-sm fr-btns-group--sm"><li><button type="submit" class="fr-btn">Enregistrer</button></li><li><button type="button" class="fr-btn fr-btn--secondary" data-action="annuler-lien">Annuler</button></li></ul></form>';
+  }
+
   function vueFiche(x) {
     var ar = aretesVisibles(), mes = voisins(x, ar), g = groupesCouleur();
     var cols = (meta.colonnes[x.table] || []).filter(function (c) {
@@ -939,31 +968,32 @@
     var f = etat.lienForm;
     var h = '<p class="gg-retour"><button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-arrow-left-line fr-btn--icon-left" data-action="retour">Retour</button></p>' + blocAlerte() +
       '<p class="gg-fiche__cat">' + pastille(couleurDe(x, g), x.categorie) + esc(x.categorie) + (x.type ? ' · ' + esc(x.type) : '') + '</p>' +
-      '<h2 class="fr-h5" id="gg-fiche-titre" tabindex="-1">' + esc(x.nom) + '</h2>' +
+      '<h1 class="fr-h5" id="gg-fiche-titre" tabindex="-1">' + esc(x.nom) + '</h1>' +
       (infos.length ? '<dl class="gg-infos">' + infos.map(function (i) { return '<dt>' + esc(i[0]) + '</dt><dd>' + esc(i[1]) + '</dd>'; }).join('') + '</dl>' : '');
     if (colonne(x.table, 'Influence') && colonne(x.table, 'Interet')) {
       h += '<div class="gg-notes">' + ['Influence', 'Interet'].map(function (c) {
         var v = x.ligne[c], lib = c === 'Interet' ? 'Intérêt' : c;
-        return '<div class="fr-select-group"><label class="fr-label" for="gg-n-' + c + '">' + lib + '</label><select class="fr-select fr-select--sm" id="gg-n-' + c + '" data-note="' + c + '"><option value="">–</option>' +
+        return '<div class="fr-select-group"><label class="fr-label" for="gg-n-' + c + '">' + lib + '</label><select class="fr-select" id="gg-n-' + c + '" data-note="' + c + '"><option value="">–</option>' +
           [0, 1, 2, 3, 4, 5].map(function (n) { return '<option' + (v === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></div>';
       }).join('') + '</div>';
     }
-    h += '<h3 class="fr-h6 fr-mt-2w">Liens (' + mes.length + ')</h3>';
+    h += '<h2 class="fr-h6 fr-mt-2w">Liens (' + mes.length + ')</h2>';
     if (!mes.length) h += '<p class="fr-text--sm">Aucun lien visible.</p>';
     Object.keys(parType).sort().forEach(function (t) {
       h += '<p class="gg-type-lien">' + esc(t) + '</p><ul class="gg-voisins">' + parType[t].map(function (a) {
         var autre = a.source === x ? a.target : a.source, fleche = a.sens === 'unique' ? (a.source === x ? '→ ' : '← ') : '';
         return '<li><span>' + fleche + '<button type="button" class="fr-link fr-text--sm" data-acteur="' + esc(autre.id) + '">' + esc(autre.nom) + '</button>' +
           (a.genre === 'participation' ? ' <span class="gg-compte">' + esc(a.note) + '</span>' : a.note ? ' <span class="gg-compte">' + esc(a.note) + '</span>' : '') + '</span>' +
-          (a.genre === 'lien' ? '<button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-delete-line gg-suppr" title="Supprimer le lien avec ' + esc(autre.nom) + '" data-supprimer-lien="' + a.rowId + '">Supprimer le lien avec ' + esc(autre.nom) + '</button>' : '') + '</li>';
+          (a.genre === 'lien' ? '<span class="gg-gestes"><button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-edit-line gg-suppr" id="gg-ml-' + a.rowId + '" title="Modifier le lien avec ' + esc(autre.nom) + '" aria-expanded="' + (etat.lienEdit === a.rowId) + '" data-modifier-lien="' + a.rowId + '">Modifier le lien avec ' + esc(autre.nom) + '</button>' +
+            '<button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-delete-line gg-suppr" title="Supprimer le lien avec ' + esc(autre.nom) + '" data-supprimer-lien="' + a.rowId + '">Supprimer le lien avec ' + esc(autre.nom) + '</button></span>' + (etat.lienEdit === a.rowId ? formulaireLien(a, autre, types) : '') : '') + '</li>';
       }).join('') + '</ul>';
     });
     if (options.liens) {
       h += '<details class="gg-details"' + (f.ouvert ? ' open' : '') + '><summary>Ajouter un lien</summary><form data-form="lien" class="gg-form-lien">' +
         champActeur('gg-vers', 'Avec', f.vers) +
-        '<div class="fr-select-group"><label class="fr-label" for="gg-type">Nature du lien</label><select class="fr-select fr-select--sm" id="gg-type">' + types.map(function (t) { return '<option' + (t === f.type ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
-        '<div class="fr-select-group"><label class="fr-label" for="gg-force">Force</label><select class="fr-select fr-select--sm" id="gg-force"><option value="1">1 – faible</option><option value="2" selected>2 – moyenne</option><option value="3">3 – forte</option></select></div>' +
-        '<div class="fr-select-group"><label class="fr-label" for="gg-sens">Sens</label><select class="fr-select fr-select--sm" id="gg-sens">' + SENS.map(function (s) { return '<option>' + s + '</option>'; }).join('') + '</select></div>' +
+        '<div class="fr-select-group"><label class="fr-label" for="gg-type">Nature du lien</label><select class="fr-select" id="gg-type">' + types.map(function (t) { return '<option' + (t === f.type ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="fr-select-group"><label class="fr-label" for="gg-force">Force</label><select class="fr-select" id="gg-force"><option value="1">1 – faible</option><option value="2" selected>2 – moyenne</option><option value="3">3 – forte</option></select></div>' +
+        '<div class="fr-select-group"><label class="fr-label" for="gg-sens">Sens</label><select class="fr-select" id="gg-sens">' + SENS.map(function (s) { return '<option>' + s + '</option>'; }).join('') + '</select></div>' +
         '<div class="fr-input-group"><label class="fr-label" for="gg-note">Précision<span class="fr-hint-text">Facultatif</span></label><input class="fr-input" id="gg-note"></div>' +
         '<button type="submit" class="fr-btn fr-btn--sm">Ajouter le lien</button></form></details>';
     }
@@ -980,7 +1010,7 @@
     var b = etat.brouillon = etat.brouillon || JSON.parse(JSON.stringify(options));
     var tables = meta.tables.filter(function (t) { return colonne(t, 'Nom') || (meta.colonnes[t] || []).length; });
     function selCol(id, t, val, chemin, vide) {
-      return '<select class="fr-select fr-select--sm" id="' + id + '" data-reglage="' + chemin + '">' + (vide ? '<option value="">' + vide + '</option>' : '') +
+      return '<select class="fr-select" id="' + id + '" data-reglage="' + chemin + '">' + (vide ? '<option value="">' + vide + '</option>' : '') +
         (meta.colonnes[t] || []).map(function (c) { return '<option value="' + esc(c.colId) + '"' + (c.colId === val ? ' selected' : '') + '>' + esc(c.label) + '</option>'; }).join('') + '</select>';
     }
     var h = '<p class="gg-retour"><button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-arrow-left-line fr-btn--icon-left" data-action="retour">Retour</button></p>' +
@@ -995,21 +1025,21 @@
         var k = b.acteurs.indexOf(a);
         h += '<div class="gg-reglage-cols"><div class="fr-select-group"><label class="fr-label" for="rg-n' + i + '">Nom</label>' + selCol('rg-n' + i, t, a.nom, 'acteurs.' + k + '.nom') + '</div>' +
           '<div class="fr-select-group"><label class="fr-label" for="rg-ty' + i + '">Type</label>' + selCol('rg-ty' + i, t, a.type, 'acteurs.' + k + '.type', 'Aucun') + '</div>' +
-          '<div class="fr-input-group"><label class="fr-label" for="rg-l' + i + '">Libellé</label><input class="fr-input fr-input--sm" id="rg-l' + i + '" data-reglage="acteurs.' + k + '.libelle" value="' + esc(a.libelle || t) + '"></div></div>';
+          '<div class="fr-input-group"><label class="fr-label" for="rg-l' + i + '">Libellé</label><input class="fr-input" id="rg-l' + i + '" data-reglage="acteurs.' + k + '.libelle" value="' + esc(a.libelle || t) + '"></div></div>';
       }
       h += '</div>';
     });
     h += '<h3 class="fr-h6 fr-mt-2w">Liens</h3>' +
-      '<div class="fr-select-group"><label class="fr-label" for="rg-liens">Table des liens<span class="fr-hint-text">Colonnes De, Vers, Type, Force, Sens, Note</span></label><select class="fr-select fr-select--sm" id="rg-liens" data-reglage="liens"><option value="">Aucune</option>' +
+      '<div class="fr-select-group"><label class="fr-label" for="rg-liens">Table des liens<span class="fr-hint-text">Colonnes De, Vers, Type, Force, Sens, Note</span></label><select class="fr-select" id="rg-liens" data-reglage="liens"><option value="">Aucune</option>' +
       meta.tables.map(function (t) { return '<option' + (t === b.liens ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
       '<div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="rg-app" data-reglage="appartenance"' + (b.appartenance ? ' checked' : '') + '><label class="fr-label" for="rg-app">Rattachements<span class="fr-hint-text">Les références entre acteurs deviennent des liens (une personne et sa structure, par exemple).</span></label></div>' +
       '<p class="fr-text--sm fr-mt-2w fr-mb-1w"><strong>Participation commune</strong></p><p class="fr-text--xs">Deux acteurs cités dans la même ligne (les membres d\'un groupe) ou dans des lignes qui ont la même valeur de regroupement (les présents à une même rencontre) sont reliés.</p>';
     b.participations.forEach(function (p, k) {
       h += '<div class="gg-reglage-table"><div class="gg-reglage-cols">' +
-        '<div class="fr-select-group"><label class="fr-label" for="rg-pt' + k + '">Table</label><select class="fr-select fr-select--sm" id="rg-pt' + k + '" data-reglage="participations.' + k + '.table">' + meta.tables.map(function (t) { return '<option' + (t === p.table ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="fr-select-group"><label class="fr-label" for="rg-pt' + k + '">Table</label><select class="fr-select" id="rg-pt' + k + '" data-reglage="participations.' + k + '.table">' + meta.tables.map(function (t) { return '<option' + (t === p.table ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
         '<div class="fr-select-group"><label class="fr-label" for="rg-pm' + k + '">Acteurs cités</label>' + selCol('rg-pm' + k, p.table, p.membres, 'participations.' + k + '.membres') + '</div>' +
         '<div class="fr-select-group"><label class="fr-label" for="rg-pg' + k + '">Regrouper par</label>' + selCol('rg-pg' + k, p.table, p.groupe, 'participations.' + k + '.groupe', 'Chaque ligne') + '</div>' +
-        '<div class="fr-input-group"><label class="fr-label" for="rg-pl' + k + '">Libellé</label><input class="fr-input fr-input--sm" id="rg-pl' + k + '" data-reglage="participations.' + k + '.libelle" value="' + esc(p.libelle || '') + '"></div></div>' +
+        '<div class="fr-input-group"><label class="fr-label" for="rg-pl' + k + '">Libellé</label><input class="fr-input" id="rg-pl' + k + '" data-reglage="participations.' + k + '.libelle" value="' + esc(p.libelle || '') + '"></div></div>' +
         '<button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-delete-line fr-btn--icon-left" data-retirer-participation="' + k + '">Retirer</button></div>';
     });
     var sugg = participationsDetectees(b);
@@ -1019,15 +1049,15 @@
     }
     h += '<button type="button" class="fr-btn fr-btn--sm fr-btn--secondary fr-icon-add-line fr-btn--icon-left" data-action="ajouter-participation">Ajouter une source</button>' +
       '<h3 class="fr-h6 fr-mt-3w">Affichage</h3>' +
-      '<div class="fr-select-group"><label class="fr-label" for="rg-couleur">Couleur des acteurs</label><select class="fr-select fr-select--sm" id="rg-couleur" data-reglage="couleurPar"><option value="categorie"' + (b.couleurPar === 'categorie' ? ' selected' : '') + '>Selon la table</option><option value="type"' + (b.couleurPar === 'type' ? ' selected' : '') + '>Selon le type</option></select></div>' +
-      '<div class="fr-select-group"><label class="fr-label" for="rg-taille">Taille des acteurs</label><select class="fr-select fr-select--sm" id="rg-taille" data-reglage="taillePar">' + choix(TAILLES, b.taillePar) + '</select></div>' +
-      '<div class="fr-select-group"><label class="fr-label" for="rg-regrouper">Regroupement à l\'ouverture<span class="fr-hint-text">Chaque personne peut le changer dans le panneau Analyse du réseau.</span></label><select class="fr-select fr-select--sm" id="rg-regrouper" data-reglage="regrouperPar">' + choix(REGROUPEMENTS, b.regrouperPar || '') + '</select></div>' +
+      '<div class="fr-select-group"><label class="fr-label" for="rg-couleur">Couleur des acteurs</label><select class="fr-select" id="rg-couleur" data-reglage="couleurPar"><option value="categorie"' + (b.couleurPar === 'categorie' ? ' selected' : '') + '>Selon la table</option><option value="type"' + (b.couleurPar === 'type' ? ' selected' : '') + '>Selon le type</option></select></div>' +
+      '<div class="fr-select-group"><label class="fr-label" for="rg-taille">Taille des acteurs</label><select class="fr-select" id="rg-taille" data-reglage="taillePar">' + choix(TAILLES, b.taillePar) + '</select></div>' +
+      '<div class="fr-select-group"><label class="fr-label" for="rg-regrouper">Regroupement à l\'ouverture<span class="fr-hint-text">Chaque personne peut le changer dans le panneau Analyse du réseau.</span></label><select class="fr-select" id="rg-regrouper" data-reglage="regrouperPar">' + choix(REGROUPEMENTS, b.regrouperPar || '') + '</select></div>' +
       '<div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="rg-etiq" data-reglage="etiquettes"' + (b.etiquettes ? ' checked' : '') + '><label class="fr-label" for="rg-etiq">Afficher tous les noms</label></div>' +
       '<div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="rg-iso" data-reglage="masquerIsoles"' + (b.masquerIsoles ? ' checked' : '') + '><label class="fr-label" for="rg-iso">Masquer les acteurs sans lien</label></div>' +
       '<h3 class="fr-h6 fr-mt-3w">Organigramme</h3>' +
       '<p class="fr-text--sm">Chaque acteur est placé sous celui que vise une de ses colonnes de référence vers une table d\'acteurs : une personne sous sa structure, un service sous sa structure mère (colonne <code>Parent</code>, par exemple).</p>' +
-      '<div class="fr-select-group"><label class="fr-label" for="rg-vue">Vue à l\'ouverture</label><select class="fr-select fr-select--sm" id="rg-vue" data-reglage="vueOuverture">' + choix([['graphe', 'Graphe'], ['organigramme', 'Organigramme']], b.vueOuverture) + '</select></div>' +
-      '<div class="fr-select-group"><label class="fr-label" for="rg-sens">Sens de l\'organigramme</label><select class="fr-select fr-select--sm" id="rg-sens" data-reglage="organigrammeSens">' + choix([['vertical', 'De haut en bas'], ['horizontal', 'De gauche à droite (longues listes)']], b.organigrammeSens) + '</select></div>' +
+      '<div class="fr-select-group"><label class="fr-label" for="rg-vue">Vue à l\'ouverture</label><select class="fr-select" id="rg-vue" data-reglage="vueOuverture">' + choix([['graphe', 'Graphe'], ['organigramme', 'Organigramme']], b.vueOuverture) + '</select></div>' +
+      '<div class="fr-select-group"><label class="fr-label" for="rg-sens">Sens de l\'organigramme</label><select class="fr-select" id="rg-sens" data-reglage="organigrammeSens">' + choix([['vertical', 'De haut en bas'], ['horizontal', 'De gauche à droite (longues listes)']], b.organigrammeSens) + '</select></div>' +
       '<div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="rg-orgl" data-reglage="organigrammeLiens"' + (b.organigrammeLiens ? ' checked' : '') + '><label class="fr-label" for="rg-orgl">Montrer aussi les autres liens, en pointillé</label></div>' +
       '<ul class="fr-btns-group fr-btns-group--inline-sm fr-btns-group--sm fr-mt-3w gg-actions-reglages"><li><button type="button" class="fr-btn" data-action="enregistrer">Enregistrer</button></li><li><button type="button" class="fr-btn fr-btn--secondary" data-action="annuler">Annuler</button></li></ul>';
     return h;
@@ -1072,7 +1102,21 @@
       if (cible.pied) cible.pied.id = 'pied';
     }
   }
-  function rendre() { appliquerPage(); rendrePanneau(); monterCoque(); rafraichirReglages(); rendreVue(); }
+  function rendre() { appliquerPage(); rendrePanneau(); monterCoque(); rafraichirReglages(); rendreVue(); if (options && acteurs.length) adresse.noter(); }
+  // Une adresse par écran : la vue (#/organigramme) et la fiche ouverte (#/graphe/acteur/Structures:3).
+  var adresse = window.ErgoLab.adresses({
+    lire: function () {
+      var x = etat.selection && parId[etat.selection];
+      return x ? '/' + etat.vue + '/acteur/' + x.id : etat.vue !== (options.vueOuverture || 'graphe') ? '/' + etat.vue : '';
+    },
+    ouvrir: ouvrirAdresse
+  });
+  function ouvrirAdresse(a) {
+    var m = /^\/(graphe|organigramme|positions|liste)(?:\/acteur\/(.+))?$/.exec(a);
+    etat.vue = m ? m[1] : options.vueOuverture || 'graphe'; etat.vueChoisie = true;
+    selectionner(m && m[2] && parId[m[2]] ? m[2] : null);
+  }
+  var adresseInitiale = adresse.initiale;
   // Une mise à jour venue de Grist pendant une saisie dans le panneau attend la fin de la saisie.
   var rendreApres = false;
   function rendreSiLibre() {
@@ -1085,7 +1129,7 @@
   });
 
   function selectionner(id, focaliser) {
-    etat.selection = id; etat.chemin = null; etat.cheminVide = false; etat.cheminVers = ''; etat.lienForm = {};
+    etat.selection = id; etat.chemin = null; etat.cheminVide = false; etat.cheminVers = ''; etat.lienForm = {}; etat.lienEdit = null;
     etat.panneau = id ? 'fiche' : 'liste'; etat.alerte = null;
     var x = parId[id];
     if (x && !DEMO && x.table === meta.tableCourante) { try { grist.setCursorPos({ rowId: x.rowId }); } catch (e) { /* liaison facultative */ } }
@@ -1165,7 +1209,18 @@
       return;
     }
     if (a === 'creer-liens') { creerTableLiens(); return; }
-    if (el.hasAttribute('data-supprimer-lien')) { ecrire([['RemoveRecord', options.liens, num(el.getAttribute('data-supprimer-lien'))]], 'Lien supprimé.'); }
+    if (el.hasAttribute('data-modifier-lien')) {
+      var idl = num(el.getAttribute('data-modifier-lien')), ferme = etat.lienEdit === idl;
+      etat.lienEdit = ferme ? null : idl; etat.alerte = null; rendrePanneau();
+      var cible = document.getElementById(ferme ? 'gg-ml-' + idl : 'gg-mt-' + idl); if (cible) { cible.focus(); if (cible.form) cible.form.scrollIntoView({ block: 'nearest' }); }
+      return;
+    }
+    if (a === 'annuler-lien') { var ide = etat.lienEdit; etat.lienEdit = null; rendrePanneau(); var bl = document.getElementById('gg-ml-' + ide); if (bl) bl.focus(); return; }
+    if (el.hasAttribute('data-supprimer-lien')) {
+      confirmer('Supprimer ce lien ?', (el.title || 'Supprimer le lien') + '. Les deux acteurs restent sur le graphe. Cette suppression est définitive.', 'Supprimer', function () {
+        ecrire([['RemoveRecord', options.liens, num(el.getAttribute('data-supprimer-lien'))]], 'Lien supprimé.');
+      });
+    }
   });
   ecouter('change', function (e) {
     var el = e.target;
@@ -1209,21 +1264,28 @@
     if (f === 'trouver') {
       var x = acteurParNom(document.getElementById('gg-q').value);
       if (x) { etat.masquesCat[x.categorie] = false; selectionner(x.id, true); }
-      else { etat.alerte = { type: 'error', texte: 'Aucun acteur de ce nom. Choisissez un nom dans la liste proposée.' }; rendrePanneau(); var q = document.getElementById('gg-q'); if (q) q.focus(); }
+      else window.ErgoLab.erreurs([[document.getElementById('gg-q'), 'Aucun acteur de ce nom. Choisissez un nom dans la liste proposée.']]);
       return;
     }
     var moi = parId[etat.selection];
     if (f === 'chemin') {
       var nom = document.getElementById('gg-vers-chemin').value, cible = acteurParNom(nom);
       etat.cheminVers = nom;
-      if (!cible || cible === moi) { etat.alerte = { type: 'error', texte: 'Choisissez un autre acteur dans la liste proposée.' }; rendrePanneau(); return; }
+      if (!cible || cible === moi) { window.ErgoLab.erreurs([[document.getElementById('gg-vers-chemin'), 'Choisissez un autre acteur dans la liste proposée.']]); return; }
       etat.chemin = chemin(moi, cible); etat.cheminVide = !etat.chemin; etat.alerte = null;
       rendre(); return;
+    }
+    if (f === 'modifier-lien') {
+      var fe = e.target.elements, idm = num(e.target.getAttribute('data-id')), maj = {};
+      [['Type', fe.type.value], ['Force', num(fe.force.value)], ['Sens', fe.sens.value], ['Note', fe.note.value.trim()]].forEach(function (c) { if (DEMO || colonne(options.liens, c[0])) maj[c[0]] = c[1]; });
+      etat.lienEdit = null;
+      ecrire([['UpdateRecord', options.liens, idm, maj]], 'Lien modifié.').then(function () { var r = document.getElementById('gg-ml-' + idm); if (r) r.focus(); });
+      return;
     }
     if (f === 'lien') {
       var autre = acteurParNom(document.getElementById('gg-vers').value);
       etat.lienForm = { ouvert: true, vers: document.getElementById('gg-vers').value, type: document.getElementById('gg-type').value };
-      if (!autre || autre === moi) { etat.alerte = { type: 'error', texte: 'Choisissez l\'autre acteur dans la liste proposée.' }; rendrePanneau(); return; }
+      if (!autre || autre === moi) { window.ErgoLab.erreurs([[document.getElementById('gg-vers'), 'Choisissez l\'autre acteur dans la liste proposée.']]); return; }
       var t = options.liens, champs = { De: valeurPour(t, 'De', moi), Vers: valeurPour(t, 'Vers', autre), Type: document.getElementById('gg-type').value,
         Force: num(document.getElementById('gg-force').value), Sens: document.getElementById('gg-sens').value, Note: document.getElementById('gg-note').value.trim() };
       etat.lienForm = { ouvert: true };
@@ -1254,10 +1316,23 @@
     if (b) selectionner(b.getAttribute('data-acteur'), true);
   });
   document.querySelectorAll('[data-vue]').forEach(function (b) {
-    b.addEventListener('click', function () { etat.vue = b.getAttribute('data-vue'); etat.vueChoisie = true; rendreVue(); });
+    b.addEventListener('change', function () { etat.vue = b.getAttribute('data-vue'); etat.vueChoisie = true; rendreVue(); adresse.noter(); });
   });
   document.getElementById('gg-reorganiser').addEventListener('click', function () { positions = {}; sansCapture = true; rendreVue(); });
   document.getElementById('gg-animer').addEventListener('click', basculerMouvement);
+  document.getElementById('gg-export').innerHTML = window.ExportLab.bouton('graphe', { csv: true, png: true, imprimer: true }, { petit: true });
+  window.ExportLab.definir('graphe', {
+    csv: function () {
+      return window.ExportLab.csv('liens', [['De', 'Nature du lien', 'Vers', 'Sens', 'Force', 'Précision']].concat(aretesVisibles().map(function (a) {
+        return [a.source.nom, a.type, a.target.nom, a.sens === 'unique' ? 'Sens unique' : 'Réciproque', a.force, a.note || ''];
+      })));
+    },
+    png: function () {
+      if (etat.vue === 'liste' || !graphe) throw new Error('La vue Liste n\'a pas d\'image : choisissez une autre vue.');
+      return window.ExportLab.png(etat.vue, graphe.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: getComputedStyle(document.body).backgroundColor === 'rgba(0, 0, 0, 0)' ? '#fff' : getComputedStyle(document.body).backgroundColor }));
+    },
+    imprimer: function () { window.print(); }
+  });
   // Coque à onglets : la vue (graphe, positions, liste), les réglages, l'en-tête et le pied, l'aperçu, la publication.
   var configLab = null, zoneConfig = document.getElementById('gg-coque'), pageEditee = null, brutAvantApercu = null;
   function monterCoque() {
@@ -1320,30 +1395,9 @@
   // Thème
   // ---------------------------------------------------------------------------
 
-  var choixTheme = 'auto';
-  try { choixTheme = localStorage.getItem('gg-theme') || 'auto'; } catch (e) { /* stockage indisponible */ }
-  function themeGrist() {
-    var st = getComputedStyle(document.documentElement);
-    var m = (st.getPropertyValue('--grist-theme-page-bg') || st.getPropertyValue('--grist-theme-bg') || '').trim().match(/^#([0-9a-f]{6})$/i);
-    if (!m) return null;
-    var n = parseInt(m[1], 16);
-    return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 < 0.5 ? 'dark' : 'light';
-  }
-  function appliquerTheme() {
-    var t = choixTheme;
-    if (t === 'auto') t = themeGrist() || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    var avant = document.documentElement.getAttribute('data-fr-theme');
-    document.documentElement.setAttribute('data-fr-theme', t);
-    if (avant !== t && graphe && acteurs.length) rendreVue();
-  }
-  var selectTheme = document.getElementById('gg-theme');
-  selectTheme.value = choixTheme;
-  selectTheme.addEventListener('change', function () {
-    choixTheme = selectTheme.value;
-    try { localStorage.setItem('gg-theme', choixTheme); } catch (e) { /* stockage indisponible */ }
-    appliquerTheme();
-  });
-  new MutationObserver(appliquerTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+  // Commun à tous les widgets (commun/theme.js) ; le choix est dans le pied de page.
+  function appliquerTheme() { window.ThemeLab.appliquer(); }
+  document.addEventListener('lab-theme', function () { if (graphe && acteurs.length) rendreVue(); });
 
   // ---------------------------------------------------------------------------
   // Démarrage
@@ -1360,7 +1414,7 @@
     fetch('exemples/demo.json').then(function (r) { return r.json(); }).then(function (json) {
       source = sourceDemo(json); optionsBrutes = json.options || {};
       return charger();
-    }).then(rendre).catch(erreur);
+    }).then(function () { if (adresseInitiale) ouvrirAdresse(adresseInitiale); else rendre(); }).catch(erreur);
   } else {
     source = sourceGrist();
     var attente = null, pret = false;

@@ -15,8 +15,9 @@ body { background: var(--background-default-grey); color: var(--text-default-gre
 .gg-panneau:focus { outline: none; }
 .gg-principal { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .gg-barre { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; padding: .5rem 1rem; border-bottom: 1px solid var(--border-default-grey); }
-.gg-vues { display: flex; gap: .5rem; }
-.gg-vues .fr-btn, .gg-barre > .fr-btn, .gg-mouvement .fr-btn { margin: 0; }
+.gg-vues.gg-vues { margin: 0; max-width: 100%; }
+@media (max-width: 30em) { .gg-barre { padding-left: 0; padding-right: 0; } .gg-vues.gg-vues .fr-label { padding-left: .5rem; padding-right: .5rem; } }
+.gg-barre > .fr-btn, .gg-mouvement .fr-btn { margin: 0; }
 .gg-mouvement { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; margin-left: auto; }
 .gg-statut { margin: 0 .5rem 0 0; color: var(--text-mention-grey); }
 .gg-statut:empty { display: none; }
@@ -37,8 +38,6 @@ body { background: var(--background-default-grey); color: var(--text-default-gre
 
 .gg-pied { display: flex; flex-wrap: nowrap; align-items: center; gap: .25rem; padding: .25rem .5rem; border-top: 1px solid var(--border-default-grey); }
 .gg-pied .fr-btn { margin: 0; flex: none; }
-.gg-theme-label { margin: 0 0 0 auto; font-size: .875rem; }
-.gg-pied .fr-select { width: 6.5rem; margin: 0 0 0 .25rem; flex: none; }
 
 .gg-titre { margin-bottom: .75rem; }
 .gg-alerte { margin-bottom: 1rem; }
@@ -92,6 +91,7 @@ body { background: var(--background-default-grey); color: var(--text-default-gre
 #gg-coque { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #gg-coque > .cl-barre { margin: .5rem 1rem; flex: none; }
 #gg-coque > .cl-message { flex: none; padding: 0 1rem; }
+#gg-coque > .cl-sous { flex: none; padding: 0 1rem; }
 #gg-coque > .cl-section[data-cl-section="vue"]:not([hidden]) { flex: 1; min-height: 0; display: flex; }
 #gg-coque > .cl-section[data-cl-section="vue"] > .gg-cadre { flex: 1; }
 #gg-coque > .cl-section:not([data-cl-section="vue"]):not([hidden]) { padding: 0 1rem 1rem; overflow-y: auto; }
@@ -114,3 +114,26 @@ body { background: var(--background-default-grey); color: var(--text-default-gre
 .gg-groupes { margin: 0; }
 .gg-groupes .fr-tag { max-width: 100%; }
 .gg-groupes .gg-pastille { margin-right: .25rem; width: .75rem; height: .75rem; }
+
+/* Vue Liste : aucune colonne coupée sur ordinateur, le texte passe à la ligne. */
+@media (min-width: 48em) {
+  .gg-liste-vue .fr-table__content table { display: table; width: 100%; }
+  .gg-liste-vue .fr-table__content th, .gg-liste-vue .fr-table__content td { white-space: normal; }
+}
+
+/* Impression : la vue affichée, sans le panneau ni les boutons. */
+@media print {
+  #entete, #pied, .gg-cote, .gg-barre, #gg-demo { display: none !important; }
+  .gg-cadre.gg-cadre { display: block; height: auto; }
+  .gg-graphe canvas { max-width: 100%; height: auto !important; }
+}
+
+/* Lien ouvert à la modification : le formulaire occupe toute la largeur, sous le lien. */
+.gg-gestes { display: inline-flex; flex: none; }
+.gg-voisins li:has(.gg-lien-edition) { flex-wrap: wrap; }
+.gg-lien-edition { flex: 1 0 100%; background: var(--background-alt-grey); padding: .75rem; margin: .25rem 0 .5rem; }
+.gg-lien-edition .fr-select-group, .gg-lien-edition .fr-input-group { margin-bottom: .75rem; }
+.gg-voisins .gg-lien-edition li { display: block; border: 0; padding: 0; }
+/* Message d'erreur sous le champ : le bouton reste en face du champ. */
+.gg-trouver:has(.fr-input-group--error) { align-items: flex-start; }
+.gg-trouver:has(.fr-input-group--error) .fr-btn { margin-top: 2.25rem; }
