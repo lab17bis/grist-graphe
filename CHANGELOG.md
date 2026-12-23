@@ -4,6 +4,8 @@ Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans ret
 
 ## En essai (adresse sans numéro, pas encore dans v1)
 
+- Recherche d'un acteur : le bouton reste en face du champ quand un message d'erreur s'affiche.
+- Tableau plus large que l'écran : il défile aussi au clavier dans Safari.
 - Modifier un lien existant (nature, force, sens, précision) sans le supprimer.
 - Chaque écran a son adresse : le bouton Retour du navigateur fonctionne et une page se partage par son lien (hors de Grist ; dans Grist, l'adresse visible reste celle du document).
 - Un champ obligatoire vide ou mal rempli est signalé sous le champ, et le curseur s'y place.

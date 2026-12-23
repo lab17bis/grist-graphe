@@ -134,3 +134,6 @@ body { background: var(--background-default-grey); color: var(--text-default-gre
 .gg-lien-edition { flex: 1 0 100%; background: var(--background-alt-grey); padding: .75rem; margin: .25rem 0 .5rem; }
 .gg-lien-edition .fr-select-group, .gg-lien-edition .fr-input-group { margin-bottom: .75rem; }
 .gg-voisins .gg-lien-edition li { display: block; border: 0; padding: 0; }
+/* Message d'erreur sous le champ : le bouton reste en face du champ. */
+.gg-trouver:has(.fr-input-group--error) { align-items: flex-start; }
+.gg-trouver:has(.fr-input-group--error) .fr-btn { margin-top: 2.25rem; }

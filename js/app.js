@@ -896,9 +896,9 @@
     var an = analyser(), mode = modeRegroupement();
     var h = '<fieldset class="fr-fieldset gg-filtre gg-analyse"><legend class="fr-fieldset__legend fr-text--md">Analyse du réseau</legend>' +
       '<div class="fr-fieldset__element"><div class="fr-select-group"><label class="fr-label" for="gg-regrouper">Regrouper les acteurs</label>' +
-      '<select class="fr-select fr-select--sm" id="gg-regrouper" data-analyse="regrouper">' + choix(REGROUPEMENTS, mode) + '</select></div></div>' +
+      '<select class="fr-select" id="gg-regrouper" data-analyse="regrouper">' + choix(REGROUPEMENTS, mode) + '</select></div></div>' +
       '<div class="fr-fieldset__element"><div class="fr-select-group"><label class="fr-label" for="gg-taille">Taille des acteurs<span class="fr-hint-text">Passerelle : acteur par qui passent beaucoup de chemins entre les autres.</span></label>' +
-      '<select class="fr-select fr-select--sm" id="gg-taille" data-analyse="taille">' + choix(TAILLES, modeTaille()) + '</select></div></div>';
+      '<select class="fr-select" id="gg-taille" data-analyse="taille">' + choix(TAILLES, modeTaille()) + '</select></div></div>';
     if (an.mode && an.groupes.length) {
       var nb = an.groupes.filter(function (gr) { return !gr.isoles; }).length;
       h += '<div class="fr-fieldset__element"><p class="fr-text--xs fr-mb-1w">' + (an.mode === 'communautes' ? pluriel(nb, 'communauté détectée', 'communautés détectées') + ' : les acteurs très liés entre eux sont rassemblés. ' : '') +
@@ -948,9 +948,9 @@
   function formulaireLien(a, autre, types) {
     var l = types.indexOf(a.type) < 0 ? [a.type].concat(types) : types, i = a.rowId;
     return '<form data-form="modifier-lien" data-id="' + i + '" class="gg-lien-edition"><p class="fr-text--sm fr-mb-1w"><strong>Lien avec ' + esc(autre.nom) + '</strong></p>' +
-      '<div class="fr-select-group"><label class="fr-label" for="gg-mt-' + i + '">Nature du lien</label><select class="fr-select fr-select--sm" id="gg-mt-' + i + '" name="type">' + l.map(function (t) { return '<option' + (t === a.type ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
-      '<div class="fr-select-group"><label class="fr-label" for="gg-mf-' + i + '">Force</label><select class="fr-select fr-select--sm" id="gg-mf-' + i + '" name="force">' + [[1, 'faible'], [2, 'moyenne'], [3, 'forte']].map(function (f) { return '<option value="' + f[0] + '"' + (f[0] === a.force ? ' selected' : '') + '>' + f[0] + ' – ' + f[1] + '</option>'; }).join('') + '</select></div>' +
-      '<div class="fr-select-group"><label class="fr-label" for="gg-ms-' + i + '">Sens<span class="fr-hint-text">À sens unique : de ' + esc(a.source.nom) + ' vers ' + esc(a.target.nom) + '.</span></label><select class="fr-select fr-select--sm" id="gg-ms-' + i + '" name="sens">' + SENS.map(function (s, k) { return '<option' + ((a.sens === 'unique') === (k === 1) ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></div>' +
+      '<div class="fr-select-group"><label class="fr-label" for="gg-mt-' + i + '">Nature du lien</label><select class="fr-select" id="gg-mt-' + i + '" name="type">' + l.map(function (t) { return '<option' + (t === a.type ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="fr-select-group"><label class="fr-label" for="gg-mf-' + i + '">Force</label><select class="fr-select" id="gg-mf-' + i + '" name="force">' + [[1, 'faible'], [2, 'moyenne'], [3, 'forte']].map(function (f) { return '<option value="' + f[0] + '"' + (f[0] === a.force ? ' selected' : '') + '>' + f[0] + ' – ' + f[1] + '</option>'; }).join('') + '</select></div>' +
+      '<div class="fr-select-group"><label class="fr-label" for="gg-ms-' + i + '">Sens<span class="fr-hint-text">À sens unique : de ' + esc(a.source.nom) + ' vers ' + esc(a.target.nom) + '.</span></label><select class="fr-select" id="gg-ms-' + i + '" name="sens">' + SENS.map(function (s, k) { return '<option' + ((a.sens === 'unique') === (k === 1) ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></div>' +
       '<div class="fr-input-group"><label class="fr-label" for="gg-mn-' + i + '">Précision<span class="fr-hint-text">Facultatif</span></label><input class="fr-input" id="gg-mn-' + i + '" name="note" value="' + esc(a.note) + '"></div>' +
       '<ul class="fr-btns-group fr-btns-group--inline-sm fr-btns-group--sm"><li><button type="submit" class="fr-btn">Enregistrer</button></li><li><button type="button" class="fr-btn fr-btn--secondary" data-action="annuler-lien">Annuler</button></li></ul></form>';
   }
@@ -973,7 +973,7 @@
     if (colonne(x.table, 'Influence') && colonne(x.table, 'Interet')) {
       h += '<div class="gg-notes">' + ['Influence', 'Interet'].map(function (c) {
         var v = x.ligne[c], lib = c === 'Interet' ? 'Intérêt' : c;
-        return '<div class="fr-select-group"><label class="fr-label" for="gg-n-' + c + '">' + lib + '</label><select class="fr-select fr-select--sm" id="gg-n-' + c + '" data-note="' + c + '"><option value="">–</option>' +
+        return '<div class="fr-select-group"><label class="fr-label" for="gg-n-' + c + '">' + lib + '</label><select class="fr-select" id="gg-n-' + c + '" data-note="' + c + '"><option value="">–</option>' +
           [0, 1, 2, 3, 4, 5].map(function (n) { return '<option' + (v === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></div>';
       }).join('') + '</div>';
     }
@@ -991,9 +991,9 @@
     if (options.liens) {
       h += '<details class="gg-details"' + (f.ouvert ? ' open' : '') + '><summary>Ajouter un lien</summary><form data-form="lien" class="gg-form-lien">' +
         champActeur('gg-vers', 'Avec', f.vers) +
-        '<div class="fr-select-group"><label class="fr-label" for="gg-type">Nature du lien</label><select class="fr-select fr-select--sm" id="gg-type">' + types.map(function (t) { return '<option' + (t === f.type ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
-        '<div class="fr-select-group"><label class="fr-label" for="gg-force">Force</label><select class="fr-select fr-select--sm" id="gg-force"><option value="1">1 – faible</option><option value="2" selected>2 – moyenne</option><option value="3">3 – forte</option></select></div>' +
-        '<div class="fr-select-group"><label class="fr-label" for="gg-sens">Sens</label><select class="fr-select fr-select--sm" id="gg-sens">' + SENS.map(function (s) { return '<option>' + s + '</option>'; }).join('') + '</select></div>' +
+        '<div class="fr-select-group"><label class="fr-label" for="gg-type">Nature du lien</label><select class="fr-select" id="gg-type">' + types.map(function (t) { return '<option' + (t === f.type ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="fr-select-group"><label class="fr-label" for="gg-force">Force</label><select class="fr-select" id="gg-force"><option value="1">1 – faible</option><option value="2" selected>2 – moyenne</option><option value="3">3 – forte</option></select></div>' +
+        '<div class="fr-select-group"><label class="fr-label" for="gg-sens">Sens</label><select class="fr-select" id="gg-sens">' + SENS.map(function (s) { return '<option>' + s + '</option>'; }).join('') + '</select></div>' +
         '<div class="fr-input-group"><label class="fr-label" for="gg-note">Précision<span class="fr-hint-text">Facultatif</span></label><input class="fr-input" id="gg-note"></div>' +
         '<button type="submit" class="fr-btn fr-btn--sm">Ajouter le lien</button></form></details>';
     }
@@ -1010,7 +1010,7 @@
     var b = etat.brouillon = etat.brouillon || JSON.parse(JSON.stringify(options));
     var tables = meta.tables.filter(function (t) { return colonne(t, 'Nom') || (meta.colonnes[t] || []).length; });
     function selCol(id, t, val, chemin, vide) {
-      return '<select class="fr-select fr-select--sm" id="' + id + '" data-reglage="' + chemin + '">' + (vide ? '<option value="">' + vide + '</option>' : '') +
+      return '<select class="fr-select" id="' + id + '" data-reglage="' + chemin + '">' + (vide ? '<option value="">' + vide + '</option>' : '') +
         (meta.colonnes[t] || []).map(function (c) { return '<option value="' + esc(c.colId) + '"' + (c.colId === val ? ' selected' : '') + '>' + esc(c.label) + '</option>'; }).join('') + '</select>';
     }
     var h = '<p class="gg-retour"><button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-arrow-left-line fr-btn--icon-left" data-action="retour">Retour</button></p>' +
@@ -1025,21 +1025,21 @@
         var k = b.acteurs.indexOf(a);
         h += '<div class="gg-reglage-cols"><div class="fr-select-group"><label class="fr-label" for="rg-n' + i + '">Nom</label>' + selCol('rg-n' + i, t, a.nom, 'acteurs.' + k + '.nom') + '</div>' +
           '<div class="fr-select-group"><label class="fr-label" for="rg-ty' + i + '">Type</label>' + selCol('rg-ty' + i, t, a.type, 'acteurs.' + k + '.type', 'Aucun') + '</div>' +
-          '<div class="fr-input-group"><label class="fr-label" for="rg-l' + i + '">Libellé</label><input class="fr-input fr-input--sm" id="rg-l' + i + '" data-reglage="acteurs.' + k + '.libelle" value="' + esc(a.libelle || t) + '"></div></div>';
+          '<div class="fr-input-group"><label class="fr-label" for="rg-l' + i + '">Libellé</label><input class="fr-input" id="rg-l' + i + '" data-reglage="acteurs.' + k + '.libelle" value="' + esc(a.libelle || t) + '"></div></div>';
       }
       h += '</div>';
     });
     h += '<h3 class="fr-h6 fr-mt-2w">Liens</h3>' +
-      '<div class="fr-select-group"><label class="fr-label" for="rg-liens">Table des liens<span class="fr-hint-text">Colonnes De, Vers, Type, Force, Sens, Note</span></label><select class="fr-select fr-select--sm" id="rg-liens" data-reglage="liens"><option value="">Aucune</option>' +
+      '<div class="fr-select-group"><label class="fr-label" for="rg-liens">Table des liens<span class="fr-hint-text">Colonnes De, Vers, Type, Force, Sens, Note</span></label><select class="fr-select" id="rg-liens" data-reglage="liens"><option value="">Aucune</option>' +
       meta.tables.map(function (t) { return '<option' + (t === b.liens ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
       '<div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="rg-app" data-reglage="appartenance"' + (b.appartenance ? ' checked' : '') + '><label class="fr-label" for="rg-app">Rattachements<span class="fr-hint-text">Les références entre acteurs deviennent des liens (une personne et sa structure, par exemple).</span></label></div>' +
       '<p class="fr-text--sm fr-mt-2w fr-mb-1w"><strong>Participation commune</strong></p><p class="fr-text--xs">Deux acteurs cités dans la même ligne (les membres d\'un groupe) ou dans des lignes qui ont la même valeur de regroupement (les présents à une même rencontre) sont reliés.</p>';
     b.participations.forEach(function (p, k) {
       h += '<div class="gg-reglage-table"><div class="gg-reglage-cols">' +
-        '<div class="fr-select-group"><label class="fr-label" for="rg-pt' + k + '">Table</label><select class="fr-select fr-select--sm" id="rg-pt' + k + '" data-reglage="participations.' + k + '.table">' + meta.tables.map(function (t) { return '<option' + (t === p.table ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="fr-select-group"><label class="fr-label" for="rg-pt' + k + '">Table</label><select class="fr-select" id="rg-pt' + k + '" data-reglage="participations.' + k + '.table">' + meta.tables.map(function (t) { return '<option' + (t === p.table ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
         '<div class="fr-select-group"><label class="fr-label" for="rg-pm' + k + '">Acteurs cités</label>' + selCol('rg-pm' + k, p.table, p.membres, 'participations.' + k + '.membres') + '</div>' +
         '<div class="fr-select-group"><label class="fr-label" for="rg-pg' + k + '">Regrouper par</label>' + selCol('rg-pg' + k, p.table, p.groupe, 'participations.' + k + '.groupe', 'Chaque ligne') + '</div>' +
-        '<div class="fr-input-group"><label class="fr-label" for="rg-pl' + k + '">Libellé</label><input class="fr-input fr-input--sm" id="rg-pl' + k + '" data-reglage="participations.' + k + '.libelle" value="' + esc(p.libelle || '') + '"></div></div>' +
+        '<div class="fr-input-group"><label class="fr-label" for="rg-pl' + k + '">Libellé</label><input class="fr-input" id="rg-pl' + k + '" data-reglage="participations.' + k + '.libelle" value="' + esc(p.libelle || '') + '"></div></div>' +
         '<button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-delete-line fr-btn--icon-left" data-retirer-participation="' + k + '">Retirer</button></div>';
     });
     var sugg = participationsDetectees(b);
@@ -1049,15 +1049,15 @@
     }
     h += '<button type="button" class="fr-btn fr-btn--sm fr-btn--secondary fr-icon-add-line fr-btn--icon-left" data-action="ajouter-participation">Ajouter une source</button>' +
       '<h3 class="fr-h6 fr-mt-3w">Affichage</h3>' +
-      '<div class="fr-select-group"><label class="fr-label" for="rg-couleur">Couleur des acteurs</label><select class="fr-select fr-select--sm" id="rg-couleur" data-reglage="couleurPar"><option value="categorie"' + (b.couleurPar === 'categorie' ? ' selected' : '') + '>Selon la table</option><option value="type"' + (b.couleurPar === 'type' ? ' selected' : '') + '>Selon le type</option></select></div>' +
-      '<div class="fr-select-group"><label class="fr-label" for="rg-taille">Taille des acteurs</label><select class="fr-select fr-select--sm" id="rg-taille" data-reglage="taillePar">' + choix(TAILLES, b.taillePar) + '</select></div>' +
-      '<div class="fr-select-group"><label class="fr-label" for="rg-regrouper">Regroupement à l\'ouverture<span class="fr-hint-text">Chaque personne peut le changer dans le panneau Analyse du réseau.</span></label><select class="fr-select fr-select--sm" id="rg-regrouper" data-reglage="regrouperPar">' + choix(REGROUPEMENTS, b.regrouperPar || '') + '</select></div>' +
+      '<div class="fr-select-group"><label class="fr-label" for="rg-couleur">Couleur des acteurs</label><select class="fr-select" id="rg-couleur" data-reglage="couleurPar"><option value="categorie"' + (b.couleurPar === 'categorie' ? ' selected' : '') + '>Selon la table</option><option value="type"' + (b.couleurPar === 'type' ? ' selected' : '') + '>Selon le type</option></select></div>' +
+      '<div class="fr-select-group"><label class="fr-label" for="rg-taille">Taille des acteurs</label><select class="fr-select" id="rg-taille" data-reglage="taillePar">' + choix(TAILLES, b.taillePar) + '</select></div>' +
+      '<div class="fr-select-group"><label class="fr-label" for="rg-regrouper">Regroupement à l\'ouverture<span class="fr-hint-text">Chaque personne peut le changer dans le panneau Analyse du réseau.</span></label><select class="fr-select" id="rg-regrouper" data-reglage="regrouperPar">' + choix(REGROUPEMENTS, b.regrouperPar || '') + '</select></div>' +
       '<div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="rg-etiq" data-reglage="etiquettes"' + (b.etiquettes ? ' checked' : '') + '><label class="fr-label" for="rg-etiq">Afficher tous les noms</label></div>' +
       '<div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="rg-iso" data-reglage="masquerIsoles"' + (b.masquerIsoles ? ' checked' : '') + '><label class="fr-label" for="rg-iso">Masquer les acteurs sans lien</label></div>' +
       '<h3 class="fr-h6 fr-mt-3w">Organigramme</h3>' +
       '<p class="fr-text--sm">Chaque acteur est placé sous celui que vise une de ses colonnes de référence vers une table d\'acteurs : une personne sous sa structure, un service sous sa structure mère (colonne <code>Parent</code>, par exemple).</p>' +
-      '<div class="fr-select-group"><label class="fr-label" for="rg-vue">Vue à l\'ouverture</label><select class="fr-select fr-select--sm" id="rg-vue" data-reglage="vueOuverture">' + choix([['graphe', 'Graphe'], ['organigramme', 'Organigramme']], b.vueOuverture) + '</select></div>' +
-      '<div class="fr-select-group"><label class="fr-label" for="rg-sens">Sens de l\'organigramme</label><select class="fr-select fr-select--sm" id="rg-sens" data-reglage="organigrammeSens">' + choix([['vertical', 'De haut en bas'], ['horizontal', 'De gauche à droite (longues listes)']], b.organigrammeSens) + '</select></div>' +
+      '<div class="fr-select-group"><label class="fr-label" for="rg-vue">Vue à l\'ouverture</label><select class="fr-select" id="rg-vue" data-reglage="vueOuverture">' + choix([['graphe', 'Graphe'], ['organigramme', 'Organigramme']], b.vueOuverture) + '</select></div>' +
+      '<div class="fr-select-group"><label class="fr-label" for="rg-sens">Sens de l\'organigramme</label><select class="fr-select" id="rg-sens" data-reglage="organigrammeSens">' + choix([['vertical', 'De haut en bas'], ['horizontal', 'De gauche à droite (longues listes)']], b.organigrammeSens) + '</select></div>' +
       '<div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="rg-orgl" data-reglage="organigrammeLiens"' + (b.organigrammeLiens ? ' checked' : '') + '><label class="fr-label" for="rg-orgl">Montrer aussi les autres liens, en pointillé</label></div>' +
       '<ul class="fr-btns-group fr-btns-group--inline-sm fr-btns-group--sm fr-mt-3w gg-actions-reglages"><li><button type="button" class="fr-btn" data-action="enregistrer">Enregistrer</button></li><li><button type="button" class="fr-btn fr-btn--secondary" data-action="annuler">Annuler</button></li></ul>';
     return h;
