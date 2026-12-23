@@ -2,9 +2,9 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
-## Version 2, 2026-12-23
+## 2026-12-24
 
-- Version 2 : une nouvelle adresse, `v2/`. La version 1 reste en service, inchangée. Pour changer, remplacez `v1` par `v2` dans l'adresse du widget ; tables et réglages sont repris tels quels.
+- Prêt pour une future version : quand le dépôt en annonce une, les propriétaires du document peuvent changer de version depuis l'éditeur, sans rien recopier. Rien ne s'affiche pour l'instant.
 - Groupes entourés : chaque groupe a un contour et un nom, modifiable.
 - Cercles de proximité : un acteur au centre, les autres du plus proche au plus éloigné.
 - Matrice : qui est relié à qui, en tableau ; se lit et s'imprime sans la carte.
