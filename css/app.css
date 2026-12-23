@@ -122,3 +122,10 @@ body { background: var(--background-default-grey); color: var(--text-default-gre
   .gg-liste-vue .fr-table__content table { display: table; width: 100%; }
   .gg-liste-vue .fr-table__content th, .gg-liste-vue .fr-table__content td { white-space: normal; }
 }
+
+/* Impression : la vue affichée, sans le panneau ni les boutons. */
+@media print {
+  #entete, #pied, .gg-cote, .gg-barre, #gg-demo { display: none !important; }
+  .gg-cadre.gg-cadre { display: block; height: auto; }
+  .gg-graphe canvas { max-width: 100%; height: auto !important; }
+}

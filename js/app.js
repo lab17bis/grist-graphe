@@ -1280,6 +1280,19 @@
   });
   document.getElementById('gg-reorganiser').addEventListener('click', function () { positions = {}; sansCapture = true; rendreVue(); });
   document.getElementById('gg-animer').addEventListener('click', basculerMouvement);
+  document.getElementById('gg-export').innerHTML = window.ExportLab.bouton('graphe', { csv: true, png: true, imprimer: true }, { petit: true });
+  window.ExportLab.definir('graphe', {
+    csv: function () {
+      return window.ExportLab.csv('liens', [['De', 'Nature du lien', 'Vers', 'Sens', 'Force', 'Précision']].concat(aretesVisibles().map(function (a) {
+        return [a.source.nom, a.type, a.target.nom, a.sens === 'unique' ? 'Sens unique' : 'Réciproque', a.force, a.note || ''];
+      })));
+    },
+    png: function () {
+      if (etat.vue === 'liste' || !graphe) throw new Error('La vue Liste n\'a pas d\'image : choisissez une autre vue.');
+      return window.ExportLab.png(etat.vue, graphe.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: getComputedStyle(document.body).backgroundColor === 'rgba(0, 0, 0, 0)' ? '#fff' : getComputedStyle(document.body).backgroundColor }));
+    },
+    imprimer: function () { window.print(); }
+  });
   // Coque à onglets : la vue (graphe, positions, liste), les réglages, l'en-tête et le pied, l'aperçu, la publication.
   var configLab = null, zoneConfig = document.getElementById('gg-coque'), pageEditee = null, brutAvantApercu = null;
   function monterCoque() {
