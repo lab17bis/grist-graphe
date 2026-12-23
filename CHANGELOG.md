@@ -2,6 +2,15 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
+## Version 2, 2026-12-23
+
+- Version 2 : une nouvelle adresse, `v2/`. La version 1 reste en service, inchangée. Pour changer, remplacez `v1` par `v2` dans l'adresse du widget ; tables et réglages sont repris tels quels.
+- Groupes entourés : chaque groupe a un contour et un nom, modifiable.
+- Cercles de proximité : un acteur au centre, les autres du plus proche au plus éloigné.
+- Matrice : qui est relié à qui, en tableau ; se lit et s'imprime sans la carte.
+- Dans le temps : un curseur montre les liens d'une date, si les colonnes `Debut` et `Fin` existent (facultatives, ajoutées à la demande).
+- Bandeau de chiffres harmonisé dans tous les widgets : même présentation, mêmes repères au téléphone et en thème sombre.
+
 ## 2026-12-23
 
 - Recherche d'un acteur : le bouton reste en face du champ quand un message d'erreur s'affiche.

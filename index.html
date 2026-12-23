@@ -8,13 +8,13 @@
   <link rel="stylesheet" href="vendor/dsfr/dsfr.min.css">
   <link rel="stylesheet" href="vendor/dsfr/utility/icons/icons.min.css">
   <link rel="stylesheet" href="commun/page.css?v=4">
-  <link rel="stylesheet" href="commun/navigation.css?v=3">
+  <link rel="stylesheet" href="commun/navigation.css?v=4">
   <link rel="stylesheet" href="commun/exporter.css?v=2">
   <link rel="stylesheet" href="commun/barre.css?v=7">
   <link rel="stylesheet" href="commun/espacement.css?v=5">
   <link rel="stylesheet" href="commun/configuration.css?v=8">
   <link rel="stylesheet" href="commun/grist-public.css?v=1">
-  <link rel="stylesheet" href="css/app.css?v=11">
+  <link rel="stylesheet" href="css/app.css?v=12">
   <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
   <script src="commun/theme.js?v=1"></script>
 </head>
@@ -46,6 +46,7 @@
             <div class="fr-segmented__element"><input type="radio" id="gg-v-organigramme" name="gg-vue" value="organigramme" data-vue="organigramme"><label class="fr-label" for="gg-v-organigramme">Organigramme</label></div>
             <div class="fr-segmented__element"><input type="radio" id="gg-v-positions" name="gg-vue" value="positions" data-vue="positions"><label class="fr-label" for="gg-v-positions">Positions</label></div>
             <div class="fr-segmented__element"><input type="radio" id="gg-v-liste" name="gg-vue" value="liste" data-vue="liste"><label class="fr-label" for="gg-v-liste">Liste</label></div>
+            <div class="fr-segmented__element"><input type="radio" id="gg-v-matrice" name="gg-vue" value="matrice" data-vue="matrice"><label class="fr-label" for="gg-v-matrice">Matrice</label></div>
           </div>
         </fieldset>
         <div class="gg-mouvement">
@@ -58,6 +59,7 @@
       <div id="gg-info" class="gg-info"></div>
       <div id="gg-graphe" class="gg-graphe" role="img" aria-label="Graphe des liens entre acteurs. La vue Liste en donne le contenu sous forme de tableaux."></div>
       <div id="gg-liste" class="gg-liste" hidden></div>
+      <div id="gg-temps" class="gg-temps" hidden></div>
     </div>
   </main>
   <div id="pied"></div>
@@ -66,13 +68,14 @@
   <script src="commun/ergonomie.js?v=2"></script>
   <script src="commun/page-dsfr.js?v=5"></script>
   <script src="commun/page-editeur.js?v=3"></script>
-  <script src="commun/navigation.js?v=2"></script>
+  <script src="commun/navigation.js?v=3"></script>
   <script src="commun/exporter.js?v=3"></script>
   <script src="commun/barre.js?v=5"></script>
   <script src="commun/configuration.js?v=19"></script>
   <script src="commun/grist-public.js?v=1"></script>
-  <script src="commun/visites.js?v=4"></script>
-  <script src="js/app.js?v=17"></script>
+  <script src="commun/visites.js?v=5"></script>
+  <script src="js/dispositions.js?v=1"></script>
+  <script src="js/app.js?v=18"></script>
   <script src="commun/instances.js?v=1"></script>
 </body>
 </html>

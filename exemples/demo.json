@@ -367,7 +367,12 @@
       "À sens unique"
      ]
     },
-    "Note": "Text"
+    "Note": "Text",
+    "Debut": {
+     "type": "Date",
+     "label": "Début"
+    },
+    "Fin": "Date"
    },
    "lignes": [
     {
@@ -377,7 +382,9 @@
      "Type": "Accompagne",
      "Force": 2,
      "Sens": "À sens unique",
-     "Note": ""
+     "Note": "",
+     "Debut": 1693526400,
+     "Fin": null
     },
     {
      "id": 2,
@@ -386,7 +393,9 @@
      "Type": "Finance",
      "Force": 3,
      "Sens": "À sens unique",
-     "Note": "Budget de formation"
+     "Note": "Budget de formation",
+     "Debut": 1705276800,
+     "Fin": null
     },
     {
      "id": 3,
@@ -395,7 +404,9 @@
      "Type": "Coopère avec",
      "Force": 2,
      "Sens": "Réciproque",
-     "Note": "Projet culturel"
+     "Note": "Projet culturel",
+     "Debut": 1709251200,
+     "Fin": 1782777600
     },
     {
      "id": 4,
@@ -404,7 +415,9 @@
      "Type": "Partenaire de",
      "Force": 2,
      "Sens": "Réciproque",
-     "Note": "Atelier de fabrication"
+     "Note": "Atelier de fabrication",
+     "Debut": 1725148800,
+     "Fin": null
     },
     {
      "id": 5,
@@ -413,7 +426,9 @@
      "Type": "Coopère avec",
      "Force": 1,
      "Sens": "Réciproque",
-     "Note": "Ateliers numériques"
+     "Note": "Ateliers numériques",
+     "Debut": 1730764800,
+     "Fin": 1767139200
     },
     {
      "id": 6,
@@ -422,7 +437,9 @@
      "Type": "Coopère avec",
      "Force": 3,
      "Sens": "Réciproque",
-     "Note": "Co-animation du réseau"
+     "Note": "Co-animation du réseau",
+     "Debut": 1738368000,
+     "Fin": null
     },
     {
      "id": 7,
@@ -431,7 +448,9 @@
      "Type": "Conseille",
      "Force": 2,
      "Sens": "À sens unique",
-     "Note": ""
+     "Note": "",
+     "Debut": 1744243200,
+     "Fin": null
     },
     {
      "id": 8,
@@ -440,7 +459,9 @@
      "Type": "Coopère avec",
      "Force": 2,
      "Sens": "Réciproque",
-     "Note": ""
+     "Note": "",
+     "Debut": 1756684800,
+     "Fin": null
     },
     {
      "id": 9,
@@ -449,7 +470,9 @@
      "Type": "Accompagne",
      "Force": 2,
      "Sens": "À sens unique",
-     "Note": ""
+     "Note": "",
+     "Debut": 1759708800,
+     "Fin": null
     },
     {
      "id": 10,
@@ -458,7 +481,9 @@
      "Type": "Coopère avec",
      "Force": 1,
      "Sens": "Réciproque",
-     "Note": "Éducation aux médias"
+     "Note": "Éducation aux médias",
+     "Debut": 1768176000,
+     "Fin": null
     },
     {
      "id": 11,
@@ -467,7 +492,9 @@
      "Type": "Conseille",
      "Force": 1,
      "Sens": "Réciproque",
-     "Note": ""
+     "Note": "",
+     "Debut": 1772323200,
+     "Fin": null
     },
     {
      "id": 12,
@@ -476,7 +503,9 @@
      "Type": "Accompagne",
      "Force": 2,
      "Sens": "À sens unique",
-     "Note": "Formation d'initiative locale"
+     "Note": "Formation d'initiative locale",
+     "Debut": 1788220800,
+     "Fin": null
     },
     {
      "id": 13,
@@ -485,7 +514,9 @@
      "Type": "Influence",
      "Force": 3,
      "Sens": "À sens unique",
-     "Note": ""
+     "Note": "",
+     "Debut": 1791417600,
+     "Fin": null
     }
    ]
   }

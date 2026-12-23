@@ -24,12 +24,12 @@ Les liens viennent de trois sources, que l'on peut combiner :
 2. **Rattachements** : les références entre acteurs deviennent des liens, par exemple la structure d'une personne ou la structure mère d'une structure.
 3. **Participation commune** : deux acteurs cités dans une même ligne (les membres d'un groupe) ou dans des lignes qui partagent une même valeur (les présents à une même rencontre) sont reliés ; la force augmente avec le nombre d'occasions partagées.
 
-Démonstration avec des données fictives (rien n'est enregistré) : <https://lab17bis.github.io/grist-graphe/v1/>
+Démonstration avec des données fictives (rien n'est enregistré) : <https://lab17bis.github.io/grist-graphe/v2/>
 
 ## Le brancher en 3 minutes
 
 1. **Ouvrir le document Grist** qui contient les acteurs, par exemple les tables `Structures` et `Personnes` partagées par les outils de la même famille.
-2. **Ajouter le widget** : *Ajouter › Ajouter un widget à la page › Personnalisé*, de préférence sur la table `Personnes` ou `Structures`. Dans le panneau de droite, choisissez *URL personnalisée*, saisissez `https://lab17bis.github.io/grist-graphe/v1/` et donnez l'**accès complet au document**.
+2. **Ajouter le widget** : *Ajouter › Ajouter un widget à la page › Personnalisé*, de préférence sur la table `Personnes` ou `Structures`. Dans le panneau de droite, choisissez *URL personnalisée*, saisissez `https://lab17bis.github.io/grist-graphe/v2/` et donnez l'**accès complet au document**.
 3. **Vérifier les réglages** (onglet *Réglages* de la barre de l'éditeur, qui réunit aussi *En-tête et pied*, *Aperçu*, *Publication* et *Statistiques* ; le graphe s'utilise dans *Aperçu*, ouvert par défaut ; *Ouvrir la configuration*, dans Grist, mène aux réglages) : le widget reconnaît seul les tables `Structures`, `Personnes`, `Acteurs` ou `Partenaires` et la table `Liens`. Cliquez sur *Créer la table Liens* pour commencer à saisir des liens.
 
 **Éditeur du widget ou page d'usage, avec le même lien.** Chaque vue Grist choisit ce qu'elle affiche (onglet *Publication*, rubrique *Affichage de cette vue Grist*) : l'**éditeur du widget** (affichage par défaut) ou la **page d'usage** (l'outil avec son en-tête et son pied de page, sans barre de réglages ; un lien *Éditer le widget*, en bas de page, rouvre l'éditeur). Après *Appliquer à cette vue*, cliquez sur *Enregistrer* en haut à droite de la vue Grist pour garder le choix. Pour avoir les deux dans un document, ajoutez deux vues Personnalisées avec la même adresse. Ce choix n'est pas une protection : les droits restent ceux du document (Partager, Permissions avancées).
@@ -56,7 +56,8 @@ Pour la vue *Positions*, le widget propose d'ajouter les colonnes `Influence` et
 
 | Dossier ou fichier | Rôle |
 | --- | --- |
-| `v1/` | Version stable figée, servie à l'adresse `…/v1/`. Ne pas modifier à la main. |
+| `v2/` | Version stable figée, servie à l'adresse `…/v2/`. Ne pas modifier à la main. |
+| `v1/` | Version précédente, toujours servie pour les documents qui l'utilisent. Ne pas modifier à la main. |
 | `outils/figer-version.sh` | Copie la version en cours dans `vN/`. |
 | `index.html`, `js/app.js`, `css/app.css` | L'application : construction du graphe, vues, fiche, chemin, réglages |
 | `exemples/demo.json` | Document fictif utilisé par la démonstration (tables et réglages) |
@@ -68,6 +69,13 @@ Pour la vue *Positions*, le widget propose d'ajouter les colonnes `Influence` et
 - Le widget lit les tables avec les droits de la personne connectée et n'écrit que dans la table `Liens` et les colonnes `Influence` et `Interet`, à la demande.
 - Aucune donnée ne quitte le document : le graphe est calculé dans le navigateur.
 - **Données personnelles.** Qualifier l'influence ou l'intérêt de personnes nommées, ou leurs relations, constitue un traitement de données personnelles. Préférez des structures et des fonctions, limitez l'accès au document aux personnes qui en ont besoin, et informez les personnes concernées. Le dépôt ne contient que des exemples fictifs.
+
+## Lire un réseau autrement
+
+- **Entourer les groupes** : un contour et un nom par groupe. Le nom se change d'un clic ; il est gardé dans les réglages de la vue.
+- **Cercles** : choisissez un acteur, il se place au centre. Le premier cercle réunit ses liens directs, le suivant les liens de ses liens.
+- **Matrice** : les mêmes liens en lignes et en colonnes. C'est la vue la plus lisible au-delà d'une trentaine de liens, et celle qui s'imprime le mieux.
+- **Dans le temps** : si la table des liens a les colonnes facultatives `Debut` et `Fin`, un curseur montre le réseau à une date. Le widget les ajoute si vous le demandez.
 
 ## Statistiques de visite
 
@@ -88,7 +96,11 @@ L'onglet *Statistiques* de l'éditeur compte les affichages des pages du documen
 
 ## Version stable et version en cours
 
-Dans Grist, utilisez l'adresse de la **version stable** : `https://lab17bis.github.io/grist-graphe/v1/`. Elle ne change que pour corriger un défaut, sans toucher aux tables ni aux réglages. Une évolution qui les modifie paraît sous une nouvelle adresse (`v2/`) : les documents déjà en service restent sur `v1/` tant que vous ne changez pas l'adresse du widget.
+Dans Grist, utilisez l'adresse de la **version stable** : `https://lab17bis.github.io/grist-graphe/v2/`. Elle ne change que pour corriger un défaut, sans toucher aux tables ni aux réglages. Une évolution qui les modifie paraît sous une nouvelle adresse (`v3/`) : les documents déjà en service gardent leur version tant que vous ne changez pas l'adresse du widget.
+
+### Passer de la version 1 à la version 2
+
+Dans le panneau de la vue Grist (*Widget personnalisé › URL*), remplacez `v1` par `v2` dans l'adresse. Les tables et les réglages sont les mêmes : rien n'est à recopier. La version 2 n'ajoute une table ou une colonne qu'à votre demande. Pour revenir en arrière, remettez `v1` : ce que la version 2 a ajouté est gardé, et ignoré. L'adresse `v1/` et les liens publics déjà diffusés restent en service ; les nouveautés vont dans `v2/`.
 
 L'adresse sans numéro (`https://lab17bis.github.io/grist-graphe/`) suit la version en cours de développement. Elle sert à essayer les nouveautés ; ne l'utilisez pas pour un document en service.
 

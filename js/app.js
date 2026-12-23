@@ -25,6 +25,7 @@
   var SENS = ['Réciproque', 'À sens unique'];
   var QUADRANTS = [['Associer étroitement', 'Influence forte, intérêt fort'], ['Satisfaire', 'Influence forte, intérêt faible'],
     ['Informer', 'Influence faible, intérêt fort'], ['Surveiller', 'Influence faible, intérêt faible']];
+  var MATRICE_MAX = 25;                // au-delà, une matrice ne se lit plus
   var REGROUPEMENTS = [['', 'Sans regroupement'], ['communautes', 'Par proximité (communautés détectées)'], ['categorie', 'Selon la table'], ['type', 'Selon le type']];
   var TAILLES = [['liens', 'Selon le nombre de liens'], ['passerelle', 'Selon le rôle de passerelle'], ['influence', 'Selon l\'influence']];
   // Disposition en force : calcul hors écran (rapide) et mouvement visible (plus ample).
@@ -48,7 +49,9 @@
   var etat = { vue: 'graphe', panneau: 'liste', selection: null, chemin: null, masquesCat: {}, masquesLien: {}, alerte: null, brouillon: null, lienForm: {},
     mouvement: 'non',                // 'non' : figé ; 'oui' : en mouvement ; 'temporaire' : le temps de se réorganiser
     regrouper: null, taille: null,   // choix de la personne qui consulte (null : réglage du widget)
-    exergue: null };                 // groupe mis en avant
+    exergue: null,                   // groupe mis en avant
+    cercles: false,                  // cercles autour de l'acteur sélectionné
+    date: null, deroule: null };     // réseau à une date (secondes) ; minuterie du déroulé
   var graphe = null;
   var panneau = document.getElementById('gg-panneau');
 
@@ -177,6 +180,8 @@
     o.taillePar = o.taillePar || 'liens';
     o.regrouperPar = o.regrouperPar || '';
     if (o.etiquettes === undefined) o.etiquettes = true;
+    if (o.contours === undefined) o.contours = true;
+    if (!Array.isArray(o.groupesNommes)) o.groupesNommes = [];
     o.masquerIsoles = !!o.masquerIsoles;
     // Organigramme (nouveau mode) : le graphe reste la vue d'ouverture tant que rien n'est choisi.
     o.vueOuverture = o.vueOuverture === 'organigramme' ? 'organigramme' : 'graphe';
@@ -255,7 +260,7 @@
         var s = trouver(l.De, options.liens, 'De'), t = trouver(l.Vers, options.liens, 'Vers');
         if (!s || !t) { if (l.De || l.Vers) liensIgnores++; return; }
         if (s === t) return;
-        aretes.push({ id: 'L' + l.id, rowId: l.id, source: s, target: t, genre: 'lien', type: String(l.Type || 'Lien'), force: Math.max(1, Math.min(3, nombre(l.Force) || 1)), sens: l.Sens === 'À sens unique' ? 'unique' : 'reciproque', note: l.Note || '' });
+        aretes.push({ id: 'L' + l.id, rowId: l.id, source: s, target: t, genre: 'lien', type: String(l.Type || 'Lien'), force: Math.max(1, Math.min(3, nombre(l.Force) || 1)), sens: l.Sens === 'À sens unique' ? 'unique' : 'reciproque', note: l.Note || '', debut: typeof l.Debut === 'number' ? l.Debut : null, fin: typeof l.Fin === 'number' ? l.Fin : null });
       });
     }
     // 2. Références entre acteurs (rattachement)
@@ -313,9 +318,25 @@
     var p = options.participations[num(k.replace('participation', ''))];
     return p ? (p.libelle || 'Participation commune') : k;
   }
+  // Le réseau dans le temps : un lien sans date de début ni de fin est considéré comme en place à toute date.
+  var AN = 365.25 * 86400;
+  function actifA(a, t) { return (!a.debut || a.debut <= t) && (!a.fin || a.fin >= t); }
+  function nouveauA(a, t) { return !!a.debut && a.debut <= t && a.debut > t - AN; }
+  function terminesA(t) { return aretes.filter(function (a) { return a.fin && a.fin < t && a.fin >= t - AN && !masquee(a); }); }
+  function masquee(a) { return !!(etat.masquesLien[cleLien(a)] || etat.masquesCat[a.source.categorie] || etat.masquesCat[a.target.categorie]); }
+  function periodeLiens() {
+    var d = []; aretes.forEach(function (a) { if (a.debut) d.push(a.debut); if (a.fin) d.push(a.fin); });
+    if (!d.length) return null;
+    var auj = Date.now() / 1000, min = Math.min.apply(null, d), max = Math.max(auj, Math.max.apply(null, d));
+    return { min: moisDe(min), max: moisDe(max) };
+  }
+  // Mois comptés depuis l'an 0 : le curseur avance d'un mois à la fois ; la date retenue est la fin du mois.
+  function moisDe(s) { var d = new Date(s * 1000); return d.getUTCFullYear() * 12 + d.getUTCMonth(); }
+  function finDeMois(m) { return Date.UTC(Math.floor(m / 12), m % 12 + 1, 1) / 1000 - 1; }
+  function nomMois(s) { return new Date(s * 1000).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' }); }
   function aretesVisibles() {
     return aretes.filter(function (a) {
-      return !etat.masquesLien[cleLien(a)] && !etat.masquesCat[a.source.categorie] && !etat.masquesCat[a.target.categorie];
+      return (etat.date === null || actifA(a, etat.date)) && !etat.masquesLien[cleLien(a)] && !etat.masquesCat[a.source.categorie] && !etat.masquesCat[a.target.categorie];
     });
   }
   function degres(ar) { var d = {}; ar.forEach(function (a) { d[a.source.id] = (d[a.source.id] || 0) + 1; d[a.target.id] = (d[a.target.id] || 0) + 1; }); return d; }
@@ -427,6 +448,7 @@
       ordre.forEach(function (c) { var l = parCom[c]; if (l.length === 1 && !d[l[0].id]) isoles.push(l[0]); else groupes.push({ membres: l }); });
       groupes.sort(function (a, b) { return b.membres.length - a.membres.length; });
       groupes.forEach(function (gr) { var c = gr.membres.slice().sort(parDegre)[0]; gr.cle = 'c:' + c.id; gr.nom = 'Autour de ' + c.nom; });
+      nommerGroupes(groupes);
       if (isoles.length) groupes.push({ cle: 'isoles', nom: 'Sans lien', membres: isoles, isoles: true });
     } else if (mode === 'categorie' || mode === 'type') {
       var parCle = {}, cles = [];
@@ -434,12 +456,35 @@
       groupes = cles.map(function (k) { return { cle: 'k:' + k, nom: k, membres: parCle[k] }; });
     }
     var groupeDe = {}, n = 0;
-    groupes.forEach(function (gr) { gr.couleur = gr.isoles ? '#929292' : PALETTE[n++ % PALETTE.length]; gr.membres.forEach(function (x) { groupeDe[x.id] = gr; }); });
+    groupes.forEach(function (gr) { gr.brute = gr.isoles ? '#929292' : PALETTE[n++ % PALETTE.length]; Object.defineProperty(gr, 'couleur', { get: function () { return lisible(gr.brute); } }); gr.membres.forEach(function (x) { groupeDe[x.id] = gr; }); });
     var cb = intermediarite(xs, ar), max = 0;
     Object.keys(cb).forEach(function (k) { if (cb[k] > max) max = cb[k]; });
     analyse = { cle: cleAnalyse, mode: mode, groupes: groupes, groupeDe: groupeDe, passerelle: cb, maxPasserelle: max };
     if (etat.exergue && !groupes.some(function (gr) { return gr.cle === etat.exergue; })) etat.exergue = null;
     return analyse;
+  }
+  // Un nom choisi suit son groupe tant que la moitié des acteurs s'y retrouve : le réseau peut évoluer sans perdre les noms.
+  function nommerGroupes(groupes) {
+    var paires = [];
+    (options.groupesNommes || []).forEach(function (n, i) {
+      var dans = {}; (n.membres || []).forEach(function (id) { dans[id] = 1; });
+      groupes.forEach(function (gr) {
+        var commun = gr.membres.filter(function (x) { return dans[x.id]; }).length, union = gr.membres.length + n.membres.length - commun;
+        if (union && commun / union >= 0.5) paires.push({ i: i, gr: gr, s: commun / union, nom: n.nom });
+      });
+    });
+    var pris = {};
+    paires.sort(function (a, b) { return b.s - a.s; }).forEach(function (p) { if (pris[p.i] || p.gr.nomme !== undefined) return; pris[p.i] = 1; p.gr.nom = p.nom; p.gr.nomme = p.i; });
+  }
+  function renommerGroupe(gr, nom) {
+    var l = (options.groupesNommes || []).filter(function (n, i) { return i !== gr.nomme; });
+    if (nom) l.push({ nom: nom, membres: gr.membres.map(function (x) { return x.id; }) });
+    var o = JSON.parse(JSON.stringify(options)); o.groupesNommes = l;
+    enregistrerOptions(o).then(function () {
+      options.groupesNommes = l; analyse.cle = null;
+      etat.alerte = { type: 'success', texte: DEMO ? 'Nom appliqué (démonstration : non enregistré).' : nom ? 'Le groupe s\'appelle « ' + nom + ' ».' : 'Nom retiré.' };
+      rendre();
+    }).catch(function (err) { etat.alerte = { type: 'error', texte: 'Le nom n\'a pas été enregistré : seule une personne qui peut modifier ce widget peut nommer les groupes. (' + ((err && err.message) || err) + ')' }; rendrePanneau(); });
   }
   function groupeExergue() { var c = etat.exergue; return c ? analyse.groupes.filter(function (gr) { return gr.cle === c; })[0] || null : null; }
 
@@ -452,7 +497,18 @@
     acteurs.forEach(function (x) { var k = options.couleurPar === 'type' ? (x.type || 'Sans type') : x.categorie; if (g.indexOf(k) < 0) g.push(k); });
     return g;
   }
-  function couleurDe(x, g) {
+  // Sur fond sombre, une couleur trop foncée est éclaircie jusqu'à rester visible (3:1).
+  var eclaircies = {};
+  function lisible(c) {
+    if (document.documentElement.getAttribute('data-fr-theme') !== 'dark' || !/^#[0-9a-f]{6}$/i.test(c)) return c;
+    if (eclaircies[c]) return eclaircies[c];
+    var v = [0, 2, 4].map(function (i) { return parseInt(c.substr(i + 1, 2), 16); });
+    function lum() { var l = v.map(function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; }
+    for (var n = 0; n < 20 && (lum() + 0.05) / 0.058 < 3.6; n++) v = v.map(function (x) { return Math.round(x + (255 - x) * 0.1); });
+    return (eclaircies[c] = '#' + v.map(function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''));
+  }
+  function couleurDe(x, g) { return lisible(couleurBrute(x, g)); }
+  function couleurBrute(x, g) {
     if (modeRegroupement() && analyse.groupeDe[x.id]) return analyse.groupeDe[x.id].couleur;
     var k = options.couleurPar === 'type' ? (x.type || 'Sans type') : x.categorie; return PALETTE[g.indexOf(k) % PALETTE.length]; }
   function tailleDe(x, d) {
@@ -513,8 +569,23 @@
   // ---------------------------------------------------------------------------
 
   function mouvementReduit() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  // Groupes entourés ou cercles : disposition calculée en pixels, qui ne remplace pas la disposition en force.
+  function enEnsembles() { return !!(etat.vue === 'graphe' && !enCercles() && options.contours && etat.mouvement === 'non' && modeRegroupement() && analyse.groupes.length > 1); }
+  function enCercles() { return !!(etat.vue === 'graphe' && etat.cercles && etat.selection && parId[etat.selection]); }
+  var fixeAffichee = false;
+  // Acteurs déplacés à la main dans leur groupe : place gardée par rapport au cercle, pour suivre un changement de taille.
+  var deplaces = {};
+  function capturerDansGroupe() {
+    var s = graphe.getModel().getSeriesByIndex(1); if (!s || !cerclesAffiches) return;
+    var dn = s.getData();
+    for (var i = 0; i < dn.count(); i++) {
+      var id = dn.getId(i), p = dn.getItemLayout(i), gr = analyse.groupeDe[id], c = gr && cerclesAffiches.cercles[gr.cle], a = c && cerclesAffiches.acteurs[id];
+      if (p && a && Math.abs(p[0] - a[0]) + Math.abs(p[1] - a[1]) > 1) deplaces[id] = { cle: gr.cle, dx: (p[0] - c.x) / c.r, dy: (p[1] - c.y) / c.r };
+    }
+  }
+  var cerclesAffiches = null;
   function lirePositions() {
-    if (!graphe || etat.vue !== 'graphe') return null;
+    if (!graphe || etat.vue !== 'graphe' || fixeAffichee) return null;
     var m = graphe.getModel(), s = m && m.getSeriesByIndex(0);
     if (!s || s.subType !== 'graph') return null;
     var dn = s.getData(), res = {};
@@ -562,6 +633,8 @@
   }
   // Réorganise en mouvement (ou d'un coup si l'appareil demande moins d'animations).
   function reorganiserEnMouvement() {
+    analyser();
+    if (options.contours && modeRegroupement() && etat.mouvement === 'non') { calculerPositions(true); rendre(); return; }
     if (etat.vue !== 'graphe' || mouvementReduit() || !graphe) { analyser(); calculerPositions(true); rendre(); statut('Disposition recalculée.'); return; }
     capturer();
     if (etat.mouvement === 'non') etat.mouvement = 'temporaire';
@@ -576,7 +649,8 @@
     var b = document.getElementById('gg-animer');
     if (!b) return;
     var oui = etat.mouvement === 'oui';
-    b.hidden = etat.vue !== 'graphe';
+    var fige = etat.vue !== 'graphe' || enCercles();
+    b.hidden = fige;
     b.setAttribute('aria-pressed', String(oui));
     b.classList.toggle('fr-icon-play-line', !oui); b.classList.toggle('fr-icon-pause-circle-line', oui);
     b.textContent = oui ? 'Figer' : 'Animer';
@@ -584,7 +658,7 @@
     var st = document.getElementById('gg-statut'); if (st) st.hidden = etat.vue !== 'graphe';
     // Les boutons DSFR imposent leur affichage : l'attribut hidden seul ne les masque pas.
     var ro = document.getElementById('gg-reorganiser');
-    [b, ro].forEach(function (x) { if (x) { x.hidden = etat.vue !== 'graphe'; x.style.display = etat.vue !== 'graphe' ? 'none' : ''; } });
+    [b, ro].forEach(function (x) { if (x) { x.hidden = fige; x.style.display = fige ? 'none' : ''; } });
   }
 
   function optionGraphe() {
@@ -625,17 +699,192 @@
           return { id: n.id, name: '', value: n.value, x: n.x, y: n.y, fixed: n.fixed, symbolSize: 0, itemStyle: { opacity: 0 }, label: { show: false },
             emphasis: { disabled: true }, blur: { itemStyle: { opacity: 0 } }, tooltip: { show: false } };
         })),
-        links: ar.filter(function (a) { return ids[a.source.id] && ids[a.target.id]; }).map(function (a) {
+        links: liensTermines(ids).concat(ar.filter(function (a) { return ids[a.source.id] && ids[a.target.id]; }).map(function (a) {
           var actif = ch ? !!liensChemin[a.id] : sel ? (a.source === sel || a.target === sel) : membresEx ? !!(membresEx[a.source.id] && membresEx[a.target.id]) : true;
+          if (etat.date !== null && nouveauA(a, etat.date)) return { source: a.source.id, target: a.target.id, value: valeurLien(a), arete: a, symbol: a.sens === 'unique' ? ['none', 'arrow'] : ['none', 'none'], lineStyle: Object.assign(traitLien(a, actif, false), { width: a.force * 1.4 + 1.5, curveness: 0.08 }) };
           return { source: a.source.id, target: a.target.id, value: valeurLien(a), arete: a, symbol: a.sens === 'unique' ? ['none', 'arrow'] : ['none', 'none'],
             lineStyle: { width: a.force * 1.4 + (ch && actif ? 2 : 0), type: a.genre === 'participation' ? 'dashed' : a.genre === 'appartenance' ? 'dotted' : 'solid',
-              color: actif && (sel || ch) ? '#000091' : '#929292', opacity: actif ? (sel || ch ? 0.9 : 0.55) : 0.08, curveness: 0.08 } };
-        }).concat(centres.liens.map(function (l) {
+              color: actif && (sel || ch) ? lisible('#000091') : '#929292', opacity: actif ? (sel || ch ? 0.9 : 0.55) : 0.08, curveness: 0.08 } };
+        })).concat(centres.liens.map(function (l) {
           return { source: l.source, target: l.target, value: l.value, symbol: ['none', 'none'], lineStyle: { width: 0, opacity: 0 },
             emphasis: { disabled: true }, blur: { lineStyle: { opacity: 0 } }, tooltip: { show: false } };
         }))
       }]
     };
+  }
+
+  // Zone de dessin à l'échelle 1 : deux points invisibles aux coins fixent le cadre.
+  function coins(W, H) {
+    return [[0, 0], [W, H]].map(function (p, i) { return { id: '__coin' + i, name: '', x: p[0], y: p[1], symbolSize: 0, itemStyle: { opacity: 0 }, label: { show: false }, silent: true, tooltip: { show: false } }; });
+  }
+  // Les cercles sont une série à part, sous les acteurs et les liens ; même cadre, donc même zoom.
+  function fondDeCarte(cercles, zoom) {
+    var W = graphe.getWidth(), H = graphe.getHeight();
+    return { type: 'graph', layout: 'none', z: 1, roam: zoom, nodeScaleRatio: 1, scaleLimit: { min: 0.4, max: 6 }, left: 0, top: 0, width: W, height: H,
+      label: { fontFamily: 'Marianne, arial, sans-serif' }, data: coins(W, H).concat(cercles), links: [] };
+  }
+  function bulle(h) {
+    return { confine: true, formatter: function (p) {
+      if (p.dataType === 'node') { var x = parId[p.data.id]; return x ? '<strong>' + esc(x.nom) + '</strong><br>' + esc([x.categorie, x.type].filter(Boolean).join(' · ')) + (h ? h(x) : '') : ''; }
+      var a = p.data.arete; return a ? esc(a.source.nom) + ' – ' + esc(a.target.nom) + '<br><strong>' + esc(a.type) + '</strong>' + (a.note ? '<br>' + esc(a.note) : '') : '';
+    } };
+  }
+  function traitLien(a, actif, fort) {
+    var t = etat.date, neuf = t !== null && nouveauA(a, t);
+    return { width: a.force * 1.2 + (fort ? 1.5 : 0) + (neuf ? 1.5 : 0), type: a.genre === 'participation' ? 'dashed' : a.genre === 'appartenance' ? 'dotted' : 'solid', color: neuf ? couleurNeuf() : fort ? texteCss('--text-action-high-blue-france') : '#929292', opacity: actif ? (fort || neuf ? 0.9 : 0.5) : 0.07, curveness: 0.05 };
+  }
+  function couleurNeuf() { return texteCss('--text-default-success'); }
+  // Liens terminés depuis moins d'un an : dessinés en pointillé, sans compter dans l'analyse.
+  function liensTermines(ids) {
+    return etat.date === null ? [] : terminesA(etat.date).filter(function (a) { return ids[a.source.id] && ids[a.target.id]; }).map(function (a) {
+      return { source: a.source.id, target: a.target.id, arete: a, value: 0, symbol: ['none', 'none'], lineStyle: { width: 2, type: [2, 5], color: texteCss('--text-default-warning'), opacity: 0.9, curveness: 0.05 } };
+    });
+  }
+
+  // Groupes entourés : chaque groupe dans son cercle, avec son nom ; les liens entre groupes passent d'un cercle à l'autre.
+  function optionEnsembles() {
+    var ar = aretesVisibles(), xs = acteursVisibles(ar), d = degres(ar);
+    if (xs.some(function (x) { return !positions[x.id]; })) calculerPositions();
+    var W = graphe.getWidth(), H = graphe.getHeight(), D = window.DispositionsGraphe.ensembles(analyse.groupes, positions, function (x) { return tailleDe(x, d); }, W, H);
+    Object.keys(deplaces).forEach(function (id) { var m = deplaces[id], c = D.cercles[m.cle]; if (c && D.acteurs[id] && (analyse.groupeDe[id] || {}).cle === m.cle) D.acteurs[id] = [c.x + m.dx * c.r, c.y + m.dy * c.r]; });
+    cerclesAffiches = D;
+    var gex = groupeExergue(), sel = etat.selection ? parId[etat.selection] : null, ch = etat.chemin, focus = null, liensCh = {}, ids = {};
+    xs.forEach(function (x) { ids[x.id] = 1; });
+    if (ch) { focus = {}; ch.noeuds.forEach(function (n) { focus[n] = 1; }); ch.aretes.forEach(function (a) { liensCh[a.id] = 1; }); }
+    else if (sel) { focus = {}; focus[sel.id] = 1; voisins(sel, ar).forEach(function (a) { focus[a.source.id] = 1; focus[a.target.id] = 1; }); }
+    else if (gex) { focus = {}; gex.membres.forEach(function (x) { focus[x.id] = 1; }); }
+    var couleurTexte = texteCss('--text-default-grey'), fond = texteCss('--background-default-grey');
+    var ronds = analyse.groupes.map(function (gr) {
+      var c = D.cercles[gr.cle], vif = !focus || ch || sel || (gex && gex.cle === gr.cle);
+      return { id: '__e:' + gr.cle, name: gr.nom, x: c.x, y: c.y, symbol: 'circle', symbolSize: c.r * 2, z: 1, cursor: 'pointer',
+        itemStyle: { color: transparente(gr.couleur, vif ? 0.1 : 0.04), borderColor: transparente(gr.couleur, vif ? 1 : 0.35), borderWidth: gex && gex.cle === gr.cle ? 3 : 1.5, borderType: gr.isoles ? 'dashed' : 'solid', opacity: 1 },
+        label: { show: true, position: 'top', distance: 4, formatter: abreger(gr.nom, Math.max(12, Math.floor((c.r * 2 + 10) / 7.5))) + ' (' + gr.membres.length + ')', fontWeight: 'bold', fontSize: 13, color: vif ? couleurTexte : texteCss('--text-mention-grey'), backgroundColor: fond, borderColor: transparente(gr.couleur, vif ? 1 : 0.35), borderWidth: 1.5, padding: [5, 8] },
+        emphasis: { scale: false }, tooltip: { show: false } };
+    });
+    return { animationDurationUpdate: 300, tooltip: bulle(function (x) { var gr = analyse.groupeDe[x.id]; return (gr ? '<br>' + esc(gr.nom) : '') + '<br>' + pluriel(d[x.id] || 0, 'lien'); }), series: [fondDeCarte(ronds, true), {
+      type: 'graph', layout: 'none', z: 2, roam: true, draggable: true, nodeScaleRatio: 1, scaleLimit: { min: 0.4, max: 6 }, left: 0, top: 0, width: W, height: H,
+      label: { show: true, position: 'bottom', distance: 2, fontFamily: 'Marianne, arial, sans-serif', fontSize: 11, color: couleurTexte }, labelLayout: { hideOverlap: true }, edgeSymbolSize: [0, 7],
+      data: coins(W, H).concat(xs.filter(function (x) { return D.acteurs[x.id]; }).map(function (x) {
+        var p = D.acteurs[x.id], actif = !focus || !!focus[x.id];
+        return { id: x.id, name: x.nom, x: p[0], y: p[1], symbol: SYMBOLES[x.rangCat % SYMBOLES.length], symbolSize: Math.max(9, tailleDe(x, d) * D.facteur),
+          itemStyle: { color: couleurDe(x, []), opacity: actif ? 1 : 0.2, borderColor: x.id === etat.selection ? couleurTexte : fond, borderWidth: x.id === etat.selection ? 3 : 1.5 },
+          label: { show: options.etiquettes && (D.facteur >= 0.55 || focus) ? actif : !!(focus && focus[x.id]), fontWeight: x.id === etat.selection ? 'bold' : 'normal', opacity: actif ? 1 : 0.35, textBorderColor: fond, textBorderWidth: 2 } };
+      })),
+      links: ar.filter(function (a) { return ids[a.source.id] && ids[a.target.id]; }).map(function (a) {
+        var actif = ch ? !!liensCh[a.id] : sel ? a.source === sel || a.target === sel : gex ? !!(focus[a.source.id] || focus[a.target.id]) : true;
+        return { source: a.source.id, target: a.target.id, arete: a, symbol: a.sens === 'unique' ? ['none', 'arrow'] : ['none', 'none'], lineStyle: traitLien(a, actif, actif && !!(ch || sel)) };
+      }).concat(liensTermines(ids))
+    }] };
+  }
+  function abreger(t, n) { return t.length > n ? t.slice(0, n - 1).trim() + '…' : t; }
+  function transparente(hex, o) { var h = hex.replace('#', ''); return 'rgba(' + [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16); }).join(',') + ',' + o + ')'; }
+
+  // Les cercles autour d'un acteur : contacts directs, puis ceux qu'il joint par un ou deux intermédiaires.
+  var NOMS_CERCLES = ['Contacts directs', 'Par un intermédiaire', 'Par deux intermédiaires'];
+  function calculCercles() {
+    var ar = aretesVisibles(), x = parId[etat.selection], xs = acteursVisibles(ar);
+    if (xs.indexOf(x) < 0) xs = xs.concat([x]);
+    return window.DispositionsGraphe.cercles(x, xs, ar, graphe.getWidth(), graphe.getHeight());
+  }
+  function optionCercles(D) {
+    var ar = aretesVisibles(), W = graphe.getWidth(), H = graphe.getHeight(), c = parId[etat.selection], fond = texteCss('--background-default-grey'), couleurTexte = texteCss('--text-default-grey');
+    var sombre = document.documentElement.getAttribute('data-fr-theme') === 'dark', teintes = sombre ? ['#33336b', '#26264d', '#1d1d38'] : ['#cacafb', '#e3e3fd', '#f5f5fe'], points = sombre ? ['#cacafb', '#8585f6', '#929292'] : ['#000091', '#6a6af4', '#7b7b7b'];
+    var ch = etat.chemin, liensCh = {}; if (ch) ch.aretes.forEach(function (a) { liensCh[a.id] = 1; });
+    var ids = {}; Object.keys(D.acteurs).forEach(function (id) { ids[id] = 1; });
+    var tour = D.anneaux.map(function (a, i) {
+      return { id: '__c' + i, name: '', x: W / 2, y: H / 2, symbol: 'circle', symbolSize: [a.rx * 2, a.ry * 2], silent: true, itemStyle: { color: teintes[i], borderColor: fond, borderWidth: 2, opacity: 1 },
+        label: { show: true, position: 'insideTop', distance: 6, formatter: NOMS_CERCLES[i], fontSize: 11, color: texteCss('--text-mention-grey'), fontWeight: 'bold' }, emphasis: { disabled: true }, tooltip: { show: false } };
+    }).reverse();
+    return { animationDurationUpdate: 300, tooltip: bulle(function (x) { var n = D.niveau[x.id]; return n ? '<br>' + (n === 1 ? 'Contact direct' : 'À ' + pluriel(n - 1, 'intermédiaire')) : ''; }), series: [fondDeCarte(tour, false), {
+      type: 'graph', layout: 'none', z: 2, roam: false, draggable: false, nodeScaleRatio: 1, scaleLimit: { min: 0.4, max: 6 }, left: 0, top: 0, width: W, height: H,
+      label: { show: true, position: 'bottom', distance: 2, fontFamily: 'Marianne, arial, sans-serif', fontSize: 11, color: couleurTexte }, labelLayout: { hideOverlap: true }, edgeSymbolSize: [0, 7],
+      data: coins(W, H).concat(Object.keys(D.acteurs).map(function (id) {
+        var x = parId[id], n = D.niveau[id], p = D.acteurs[id];
+        return { id: id, name: x.nom, x: p[0], y: p[1], symbol: SYMBOLES[x.rangCat % SYMBOLES.length], symbolSize: n ? [0, 20, 15, 11][n] : 32,
+          itemStyle: { color: n ? points[n - 1] : texteCss('--background-action-high-red-marianne') || '#c9191e', borderColor: n ? fond : couleurTexte, borderWidth: n ? 1.5 : 3 },
+          label: { fontWeight: n ? 'normal' : 'bold', fontSize: n ? 11 : 14, textBorderColor: teintes[Math.max(0, Math.min(teintes.length, n) - 1)], textBorderWidth: 2 } };
+      })),
+      links: ar.filter(function (a) { return ids[a.source.id] && ids[a.target.id]; }).map(function (a) {
+        // Le trait principal relie un acteur à celui par qui passer ; les autres liens restent discrets.
+        var passe = D.parent[a.source.id] === a.target.id || D.parent[a.target.id] === a.source.id, fort = ch ? !!liensCh[a.id] : passe && (a.source === c || a.target === c);
+        var l = traitLien(a, ch ? !!liensCh[a.id] : passe, fort); if (!ch && !passe) { l.opacity = 0.14; } else { l.type = 'solid'; } l.curveness = 0;
+        return { source: a.source.id, target: a.target.id, arete: a, symbol: ['none', 'none'], lineStyle: l };
+      }).concat(liensTermines(ids))
+    }] };
+  }
+  function phraseCercles(D) {
+    var c = D.comptes, p = [], reste = D.plusLoin + D.sansChemin;
+    if (c[1]) p.push(c[1] + (c[1] > 1 ? ' joignables' : ' joignable') + ' par un intermédiaire');
+    if (c[2]) p.push(c[2] + ' par deux intermédiaires');
+    return '<strong>' + esc(parId[etat.selection].nom) + '</strong> : ' + (c[0] ? pluriel(c[0], 'contact direct', 'contacts directs') : 'aucun contact direct') + (p.length ? ', ' + p.join(', ') : '') + '.' + (reste ? ' ' + pluriel(reste, 'acteur plus loin ou sans chemin n\'est pas dessiné', 'acteurs plus loin ou sans chemin ne sont pas dessinés') + '.' : '');
+  }
+
+  // Matrice : qui est relié à qui, et avec quelle force. Les cases vides se voient autant que les pleines.
+  function vueMatriceHtml() {
+    var an = analyser(), ar = aretesVisibles(), d = degres(ar), gex = groupeExergue();
+    var tous = acteursVisibles(ar).filter(function (x) { return !gex || gex.membres.indexOf(x) >= 0; });
+    var l = tous.slice().sort(function (a, b) { return (d[b.id] || 0) - (d[a.id] || 0) || a.nom.localeCompare(b.nom, 'fr'); }).slice(0, MATRICE_MAX);
+    var rang = {}; an.groupes.forEach(function (gr, i) { gr.membres.forEach(function (x) { rang[x.id] = i; }); });
+    l.sort(function (a, b) { return (an.mode ? rang[a.id] - rang[b.id] : a.rangCat - b.rangCat) || a.nom.localeCompare(b.nom, 'fr'); });
+    if (l.length < 2) return '<p class="fr-text--sm">Il faut au moins deux acteurs affichés pour dresser la matrice.</p>';
+    var f = {}, dit = {};
+    ar.forEach(function (a) { [[a.source.id, a.target.id], [a.target.id, a.source.id]].forEach(function (c) { var k = c[0] + '|' + c[1]; f[k] = Math.max(f[k] || 0, a.force); (dit[k] = dit[k] || []).push(a.type); }); });
+    var paires = l.length * (l.length - 1) / 2, relies = 0;
+    l.forEach(function (a, i) { l.forEach(function (b, j) { if (j > i && f[a.id + '|' + b.id]) relies++; }); });
+    var nom = function (x) { return '<button type="button" class="fr-link fr-text--sm" data-acteur="' + esc(x.id) + '" title="' + esc(x.nom) + '">' + esc(x.nom) + '</button>'; };
+    return '<div class="gg-matrice-vue"><h2 class="fr-h6 fr-mb-1w">Qui travaille avec qui</h2>' +
+      '<p class="fr-text--sm fr-mb-2w">' + relies + (relies > 1 ? ' relations' : ' relation') + ' sur ' + paires + ' possibles. ' + (tous.length > l.length ? 'Les ' + l.length + ' acteurs les plus reliés sur ' + tous.length + ' : pour en voir d\'autres, filtrez ou choisissez un groupe dans le panneau. ' : '') + 'Une case vide montre une relation à créer.</p>' +
+      '<ul class="gg-matrice-legende" aria-label="Force du lien"><li><span class="gg-case gg-case--1" aria-hidden="true">1</span>faible</li><li><span class="gg-case gg-case--2" aria-hidden="true">2</span>moyenne</li><li><span class="gg-case gg-case--3" aria-hidden="true">3</span>forte</li></ul>' +
+      '<div class="gg-matrice-defile" tabindex="0" role="region" aria-label="Matrice des liens"><table class="gg-matrice"><caption class="fr-sr-only">Force du lien entre chaque paire d\'acteurs, de 1 (faible) à 3 (forte)</caption><thead><tr><td></td>' +
+      l.map(function (x) { return '<th scope="col"><span class="gg-matrice__haut">' + esc(x.nom) + '</span></th>'; }).join('') + '</tr></thead><tbody>' +
+      l.map(function (x) {
+        return '<tr><th scope="row">' + nom(x) + '</th>' + l.map(function (y) {
+          if (x === y) return '<td class="gg-case gg-case--soi"></td>';
+          var k = x.id + '|' + y.id, v = f[k];
+          return v ? '<td class="gg-case gg-case--' + v + '" title="' + esc(x.nom + ' – ' + y.nom + ' : ' + dit[k].filter(function (t, i, a) { return a.indexOf(t) === i; }).join(', ')) + '">' + v + '</td>' : '<td class="gg-case"></td>';
+        }).join('') + '</tr>';
+      }).join('') + '</tbody></table></div></div>';
+  }
+
+  // Le réseau dans le temps : une barre sous le graphe, seulement si des liens portent une date.
+  function rendreTemps() {
+    var z = document.getElementById('gg-temps'), p = periodeLiens();
+    if (!z) return;
+    if (!p || p.max <= p.min || ['graphe', 'liste', 'matrice'].indexOf(etat.vue) < 0) { z.hidden = true; if (!p) etat.date = null; return; }
+    z.hidden = false;
+    if (etat.date === null) {
+      arreterDeroule();
+      if (z.getAttribute('data-etat') !== 'ferme') { z.setAttribute('data-etat', 'ferme'); z.innerHTML = '<button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-time-line fr-btn--icon-left" data-temps="ouvrir">Voir le réseau dans le temps</button>'; }
+      return;
+    }
+    var m = moisDe(etat.date);
+    if (z.getAttribute('data-etat') !== 'ouvert') {
+      z.setAttribute('data-etat', 'ouvert');
+      z.innerHTML = '<div class="gg-temps__ligne"><button type="button" class="fr-btn fr-btn--sm fr-btn--secondary" data-temps="derouler">Dérouler</button>' +
+        '<label class="gg-temps__date" for="gg-date"><span class="fr-sr-only">Réseau à la fin du mois de </span><span id="gg-date-texte"></span></label>' +
+        '<div class="fr-range gg-temps__curseur" data-fr-js-range="true" id="gg-curseur"><input id="gg-date" type="range" aria-describedby="gg-temps-bilan"></div>' +
+        '<button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline" data-temps="fermer">Voir tous les liens</button></div>' +
+        '<p class="gg-temps__bilan" id="gg-temps-bilan"></p>' +
+        '<ul class="gg-temps__legende"><li><span class="gg-trait gg-trait--neuf" aria-hidden="true"></span>Nouveau depuis un an</li><li><span class="gg-trait" aria-hidden="true"></span>En cours</li><li><span class="gg-trait gg-trait--fini" aria-hidden="true"></span>Terminé depuis un an</li></ul>';
+    }
+    var c = document.getElementById('gg-date'), ar = aretesVisibles(), neufs = ar.filter(function (a) { return nouveauA(a, etat.date); }).length, finis = terminesA(etat.date).length;
+    c.min = p.min; c.max = p.max; c.value = m; c.setAttribute('aria-valuetext', nomMois(etat.date));
+    var cu = document.getElementById('gg-curseur'), part = (m - p.min) / (p.max - p.min); cu.style.setProperty('--progress-right', 'calc(' + (part * 100) + '% + ' + (12 - part * 24) + 'px)');
+    document.getElementById('gg-date-texte').textContent = nomMois(etat.date);
+    document.getElementById('gg-temps-bilan').innerHTML = pluriel(ar.length, 'lien actif', 'liens actifs') + '. Depuis un an : <strong>' + pluriel(neufs, 'nouveau', 'nouveaux') + '</strong>, ' + pluriel(finis, 'terminé') + '.';
+    var b = z.querySelector('[data-temps="derouler"]'); b.textContent = etat.deroule ? 'Arrêter' : 'Dérouler'; b.setAttribute('aria-pressed', String(!!etat.deroule));
+  }
+  function arreterDeroule() { if (etat.deroule) { clearInterval(etat.deroule); etat.deroule = null; } }
+  function allerA(mois) { etat.date = finDeMois(mois); rendreVue(true); if (!etat.deroule) rendrePanneau(); }
+  function basculerDeroule() {
+    var p = periodeLiens();
+    if (etat.deroule) { arreterDeroule(); rendreTemps(); rendrePanneau(); return; }
+    var m = moisDe(etat.date); if (m >= p.max) m = p.min - 1;
+    etat.deroule = setInterval(function () {
+      if (++m > p.max || etat.date === null) { arreterDeroule(); rendreTemps(); rendrePanneau(); return; }
+      allerA(m);
+    }, 700);
+    rendreTemps();
   }
 
   // ---------------------------------------------------------------------------
@@ -717,7 +966,7 @@
     var arbre = dessines.filter(function (x) { return h.parent[x.id]; }).map(function (x) {
       var p = h.parent[x.id], actif = !sel || sel === x.id || sel === p.id;
       // Dans une colonne, le trait descend d'un membre au suivant : un seul trait vertical sous le parent.
-      return { source: h.pos[x.id][3] || p.id, target: x.id, symbol: ['none', 'none'], lineStyle: { width: 1.5, type: 'solid', color: actif && sel ? '#000091' : '#929292', opacity: actif ? 0.9 : 0.2, curveness: 0 } };
+      return { source: h.pos[x.id][3] || p.id, target: x.id, symbol: ['none', 'none'], lineStyle: { width: 1.5, type: 'solid', color: actif && sel ? lisible('#000091') : '#929292', opacity: actif ? 0.9 : 0.2, curveness: 0 } };
     });
     var dansArbre = {}; dessines.forEach(function (x) { dansArbre[x.id] = 1; });
     var autres = !options.organigrammeLiens ? [] : ar.filter(function (a) {
@@ -725,7 +974,7 @@
     }).map(function (a) {
       var actif = !sel || a.source.id === sel || a.target.id === sel;
       return { source: a.source.id, target: a.target.id, arete: a, symbol: a.sens === 'unique' ? ['none', 'arrow'] : ['none', 'none'],
-        lineStyle: { width: 1, type: 'dotted', color: actif && sel ? '#000091' : '#929292', opacity: actif ? 0.6 : 0.08, curveness: 0.3 } };
+        lineStyle: { width: 1, type: 'dotted', color: actif && sel ? lisible('#000091') : '#929292', opacity: actif ? 0.6 : 0.08, curveness: 0.3 } };
     });
     return {
       animationDurationUpdate: 300,
@@ -820,17 +1069,19 @@
     document.querySelectorAll('[data-vue]').forEach(function (b) { b.checked = b.getAttribute('data-vue') === etat.vue; });
     var zone = document.getElementById('gg-graphe'), liste = document.getElementById('gg-liste'), info = document.getElementById('gg-info');
     info.innerHTML = '';
-    if (etat.vue === 'liste') { zone.hidden = true; liste.hidden = false; liste.innerHTML = vueListeHtml(); return; }
+    rendreTemps(); fixeAffichee = false;
+    if (etat.vue === 'liste' || etat.vue === 'matrice') { zone.hidden = true; liste.hidden = false; liste.innerHTML = etat.vue === 'matrice' ? vueMatriceHtml() : vueListeHtml(); return; }
     liste.hidden = true; zone.hidden = false;
     if (!graphe) {
       graphe = echarts.init(zone, null, { locale: 'FR', renderer: 'canvas' });
       graphe.on('click', function (p) {
         var id = p.data && p.data.id;
         if (id && parId[id]) selectionner(id, true);
+        else if (id && String(id).indexOf('__e:') === 0) mettreEnAvant(String(id).slice(4));
       });
       // Un acteur déplacé à la main garde sa place.
-      graphe.getZr().on('mouseup', function () { if (etat.vue === 'graphe' && etat.mouvement === 'non') capturer(); });
-      window.addEventListener('resize', function () { if (!etat.configOuverte) graphe.resize(); });
+      graphe.getZr().on('mouseup', function () { if (etat.vue === 'graphe' && etat.mouvement === 'non') { if (enEnsembles()) capturerDansGroupe(); else capturer(); } });
+      window.addEventListener('resize', function () { if (!etat.configOuverte) { graphe.resize(); if (fixeAffichee) rendreVue(true); } });
     }
     if (etat.vue === 'organigramme') {
       var hier = hierarchie(acteursVisibles(aretesVisibles()));
@@ -864,6 +1115,15 @@
     }
     if (!acteurs.length) { graphe.clear(); info.innerHTML = '<div class="fr-callout gg-callout"><p class="fr-callout__text fr-text--sm">Aucun acteur à afficher. Choisissez les tables d\'acteurs dans les réglages.</p></div>'; return; }
     graphe.resize();
+    analyser();
+    if (enCercles()) {
+      var D = calculCercles();
+      info.innerHTML = '<div class="gg-cercles"><p class="fr-text--sm fr-mb-0" aria-live="polite">' + phraseCercles(D) + '</p><button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary" data-action="quitter-cercles">Revenir au graphe</button></div>';
+      graphe.resize(); D = calculCercles();
+      arreterVeille(); graphe.setOption(optionCercles(D), true); fixeAffichee = true;
+      return;
+    }
+    if (enEnsembles()) { arreterVeille(); graphe.setOption(optionEnsembles(), true); fixeAffichee = true; return; }
     var vivant = etat.mouvement !== 'non';
     if (vivant && !sansCapture) capturer();
     sansCapture = false;
@@ -881,7 +1141,7 @@
   }
   function pastille(couleur, cat) {
     var i = options.acteurs.findIndex(function (a) { return (a.libelle || a.table) === cat; });
-    return '<span class="gg-pastille gg-pastille--' + (SYMBOLES[(i < 0 ? 1 : i) % SYMBOLES.length]) + '" style="background:' + couleur + '" aria-hidden="true"></span>';
+    return '<span class="gg-pastille gg-pastille--' + (SYMBOLES[(i < 0 ? 1 : i) % SYMBOLES.length]) + '" style="background:' + lisible(couleur) + '" aria-hidden="true"></span>';
   }
   function champActeur(id, lib, val) {
     return '<div class="fr-input-group"><label class="fr-label" for="' + id + '">' + esc(lib) + '</label><input class="fr-input" id="' + id + '" list="gg-noms" value="' + esc(val || '') + '" autocomplete="off"></div>';
@@ -906,6 +1166,11 @@
           return '<li><button type="button" class="fr-tag fr-tag--sm" data-groupe="' + esc(gr.cle) + '" aria-pressed="' + (etat.exergue === gr.cle) + '">' +
             '<span class="gg-pastille gg-pastille--circle" style="background:' + gr.couleur + '" aria-hidden="true"></span>' + esc(gr.nom) + '&nbsp;<span class="gg-compte">(' + gr.membres.length + ')</span></button></li>';
         }).join('') + '</ul></div>';
+      var gx = groupeExergue();
+      if (gx) {
+        h += '<div class="fr-fieldset__element gg-groupe-choisi">' + (an.mode === 'communautes' && !gx.isoles && !PUBLIC ? '<form data-form="nom-groupe" class="gg-trouver"><div class="fr-input-group"><label class="fr-label" for="gg-nom-groupe">Nom du groupe<span class="fr-hint-text">Il suit le groupe si le réseau change un peu. Laissez vide pour revenir au nom proposé.</span></label><input class="fr-input" id="gg-nom-groupe" maxlength="60" value="' + esc(gx.nomme !== undefined ? gx.nom : '') + '" placeholder="' + esc(gx.nomme !== undefined ? '' : gx.nom) + '"></div><button type="submit" class="fr-btn fr-btn--sm fr-btn--secondary">Nommer</button></form>' : '') +
+          '<p class="fr-text--sm fr-mb-1v"><strong>' + esc(gx.nom) + '</strong> : ' + pluriel(gx.membres.length, 'acteur') + '</p><ul class="gg-top">' + gx.membres.slice(0, 12).map(function (x) { return '<li><button type="button" class="fr-link fr-text--sm" data-acteur="' + esc(x.id) + '">' + esc(x.nom) + '</button></li>'; }).join('') + '</ul>' + (gx.membres.length > 12 ? '<p class="gg-compte fr-mb-0">et ' + (gx.membres.length - 12) + ' autres</p>' : '') + '</div>';
+      }
     }
     return h + '</fieldset>';
   }
@@ -927,7 +1192,7 @@
           '<label class="fr-label" for="gg-c' + i + '">' + pastille(couleur, c) + esc(c) + ' <span class="gg-compte">(' + n + ')</span></label></div></div>';
       }).join('') + '</fieldset>';
     if (options.couleurPar === 'type' && !modeRegroupement()) {
-      h += '<ul class="gg-legende-types">' + g.map(function (t, i) { return '<li><span class="gg-pastille" style="background:' + PALETTE[i % PALETTE.length] + '" aria-hidden="true"></span>' + esc(t) + '</li>'; }).join('') + '</ul>';
+      h += '<ul class="gg-legende-types">' + g.map(function (t, i) { return '<li><span class="gg-pastille" style="background:' + lisible(PALETTE[i % PALETTE.length]) + '" aria-hidden="true"></span>' + esc(t) + '</li>'; }).join('') + '</ul>';
     }
     if (liens.length) {
       h += '<fieldset class="fr-fieldset gg-filtre"><legend class="fr-fieldset__legend fr-text--md">Liens</legend>' + liens.map(function (k, i) {
@@ -944,6 +1209,15 @@
     return h + datalist();
   }
 
+  function lienDate() { return !!(options.liens && colonne(options.liens, 'Debut') && colonne(options.liens, 'Fin')); }
+  function champsDates(id, a) {
+    if (!lienDate()) return '';
+    return '<div class="gg-dates">' + [['Debut', 'Début', 'debut'], ['Fin', 'Fin', 'fin']].map(function (c) {
+      return '<div class="fr-input-group"><label class="fr-label" for="' + id + c[0] + '">' + c[1] + '<span class="fr-hint-text">Facultatif</span></label><input class="fr-input" type="date" id="' + id + c[0] + '" name="' + c[2] + '" value="' + (a && a[c[2]] ? new Date(a[c[2]] * 1000).toISOString().slice(0, 10) : '') + '"></div>';
+    }).join('') + '</div>';
+  }
+  function dateSaisie(v) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(v || ''); return m ? Date.UTC(+m[1], m[2] - 1, +m[3]) / 1000 : null; }
+
   // Modifier un lien : le formulaire s'ouvre sous le lien. Les deux acteurs ne changent pas (sinon, supprimer et recréer).
   function formulaireLien(a, autre, types) {
     var l = types.indexOf(a.type) < 0 ? [a.type].concat(types) : types, i = a.rowId;
@@ -951,7 +1225,7 @@
       '<div class="fr-select-group"><label class="fr-label" for="gg-mt-' + i + '">Nature du lien</label><select class="fr-select" id="gg-mt-' + i + '" name="type">' + l.map(function (t) { return '<option' + (t === a.type ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
       '<div class="fr-select-group"><label class="fr-label" for="gg-mf-' + i + '">Force</label><select class="fr-select" id="gg-mf-' + i + '" name="force">' + [[1, 'faible'], [2, 'moyenne'], [3, 'forte']].map(function (f) { return '<option value="' + f[0] + '"' + (f[0] === a.force ? ' selected' : '') + '>' + f[0] + ' – ' + f[1] + '</option>'; }).join('') + '</select></div>' +
       '<div class="fr-select-group"><label class="fr-label" for="gg-ms-' + i + '">Sens<span class="fr-hint-text">À sens unique : de ' + esc(a.source.nom) + ' vers ' + esc(a.target.nom) + '.</span></label><select class="fr-select" id="gg-ms-' + i + '" name="sens">' + SENS.map(function (s, k) { return '<option' + ((a.sens === 'unique') === (k === 1) ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></div>' +
-      '<div class="fr-input-group"><label class="fr-label" for="gg-mn-' + i + '">Précision<span class="fr-hint-text">Facultatif</span></label><input class="fr-input" id="gg-mn-' + i + '" name="note" value="' + esc(a.note) + '"></div>' +
+      '<div class="fr-input-group"><label class="fr-label" for="gg-mn-' + i + '">Précision<span class="fr-hint-text">Facultatif</span></label><input class="fr-input" id="gg-mn-' + i + '" name="note" value="' + esc(a.note) + '"></div>' + champsDates('gg-md-' + i, a) +
       '<ul class="fr-btns-group fr-btns-group--inline-sm fr-btns-group--sm"><li><button type="submit" class="fr-btn">Enregistrer</button></li><li><button type="button" class="fr-btn fr-btn--secondary" data-action="annuler-lien">Annuler</button></li></ul></form>';
   }
 
@@ -994,9 +1268,10 @@
         '<div class="fr-select-group"><label class="fr-label" for="gg-type">Nature du lien</label><select class="fr-select" id="gg-type">' + types.map(function (t) { return '<option' + (t === f.type ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
         '<div class="fr-select-group"><label class="fr-label" for="gg-force">Force</label><select class="fr-select" id="gg-force"><option value="1">1 – faible</option><option value="2" selected>2 – moyenne</option><option value="3">3 – forte</option></select></div>' +
         '<div class="fr-select-group"><label class="fr-label" for="gg-sens">Sens</label><select class="fr-select" id="gg-sens">' + SENS.map(function (s) { return '<option>' + s + '</option>'; }).join('') + '</select></div>' +
-        '<div class="fr-input-group"><label class="fr-label" for="gg-note">Précision<span class="fr-hint-text">Facultatif</span></label><input class="fr-input" id="gg-note"></div>' +
+        '<div class="fr-input-group"><label class="fr-label" for="gg-note">Précision<span class="fr-hint-text">Facultatif</span></label><input class="fr-input" id="gg-note"></div>' + champsDates('gg-nd', null) +
         '<button type="submit" class="fr-btn fr-btn--sm">Ajouter le lien</button></form></details>';
     }
+    if (mes.length) h += '<button type="button" class="fr-btn fr-btn--sm fr-btn--secondary fr-mt-2w" data-action="cercles" aria-pressed="' + !!etat.cercles + '">' + (etat.cercles ? 'Quitter ses cercles' : 'Voir ses cercles') + '</button><p class="fr-text--xs fr-mt-1w fr-mb-0">Par qui passer pour joindre les autres ?</p>';
     h += '<details class="gg-details"' + (etat.chemin ? ' open' : '') + '><summary>Trouver un chemin</summary><form data-form="chemin" class="gg-form-lien">' + champActeur('gg-vers-chemin', 'Jusqu\'à', etat.cheminVers || '') +
       '<button type="submit" class="fr-btn fr-btn--sm fr-btn--secondary">Chercher</button></form>' +
       (etat.chemin ? '<ol class="gg-chemin" aria-live="polite">' + etat.chemin.noeuds.map(function (n, i) {
@@ -1030,8 +1305,9 @@
       h += '</div>';
     });
     h += '<h3 class="fr-h6 fr-mt-2w">Liens</h3>' +
-      '<div class="fr-select-group"><label class="fr-label" for="rg-liens">Table des liens<span class="fr-hint-text">Colonnes De, Vers, Type, Force, Sens, Note</span></label><select class="fr-select" id="rg-liens" data-reglage="liens"><option value="">Aucune</option>' +
+      '<div class="fr-select-group"><label class="fr-label" for="rg-liens">Table des liens<span class="fr-hint-text">Colonnes De, Vers, Type, Force, Sens, Note ; Debut et Fin pour suivre le réseau dans le temps</span></label><select class="fr-select" id="rg-liens" data-reglage="liens"><option value="">Aucune</option>' +
       meta.tables.map(function (t) { return '<option' + (t === b.liens ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
+      (options.liens && colonne(options.liens, 'De') && !lienDate() ? '<div class="gg-encart fr-mb-2w"><p class="fr-text--sm fr-mb-1w"><strong>Suivre le réseau dans le temps.</strong> Deux colonnes facultatives, <code>Debut</code> et <code>Fin</code>, disent quand un lien commence et se termine. Vos liens actuels ne changent pas.</p><button type="button" class="fr-btn fr-btn--sm fr-btn--secondary" data-action="ajouter-dates">Ajouter les deux colonnes</button></div>' : '') +
       '<div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="rg-app" data-reglage="appartenance"' + (b.appartenance ? ' checked' : '') + '><label class="fr-label" for="rg-app">Rattachements<span class="fr-hint-text">Les références entre acteurs deviennent des liens (une personne et sa structure, par exemple).</span></label></div>' +
       '<p class="fr-text--sm fr-mt-2w fr-mb-1w"><strong>Participation commune</strong></p><p class="fr-text--xs">Deux acteurs cités dans la même ligne (les membres d\'un groupe) ou dans des lignes qui ont la même valeur de regroupement (les présents à une même rencontre) sont reliés.</p>';
     b.participations.forEach(function (p, k) {
@@ -1052,6 +1328,7 @@
       '<div class="fr-select-group"><label class="fr-label" for="rg-couleur">Couleur des acteurs</label><select class="fr-select" id="rg-couleur" data-reglage="couleurPar"><option value="categorie"' + (b.couleurPar === 'categorie' ? ' selected' : '') + '>Selon la table</option><option value="type"' + (b.couleurPar === 'type' ? ' selected' : '') + '>Selon le type</option></select></div>' +
       '<div class="fr-select-group"><label class="fr-label" for="rg-taille">Taille des acteurs</label><select class="fr-select" id="rg-taille" data-reglage="taillePar">' + choix(TAILLES, b.taillePar) + '</select></div>' +
       '<div class="fr-select-group"><label class="fr-label" for="rg-regrouper">Regroupement à l\'ouverture<span class="fr-hint-text">Chaque personne peut le changer dans le panneau Analyse du réseau.</span></label><select class="fr-select" id="rg-regrouper" data-reglage="regrouperPar">' + choix(REGROUPEMENTS, b.regrouperPar || '') + '</select></div>' +
+      '<div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="rg-cont" data-reglage="contours"' + (b.contours !== false ? ' checked' : '') + '><label class="fr-label" for="rg-cont">Entourer les groupes<span class="fr-hint-text">Avec un regroupement : un cercle et un nom par groupe. Pour nommer un groupe, choisissez-le dans le panneau.</span></label></div>' +
       '<div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="rg-etiq" data-reglage="etiquettes"' + (b.etiquettes ? ' checked' : '') + '><label class="fr-label" for="rg-etiq">Afficher tous les noms</label></div>' +
       '<div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="rg-iso" data-reglage="masquerIsoles"' + (b.masquerIsoles ? ' checked' : '') + '><label class="fr-label" for="rg-iso">Masquer les acteurs sans lien</label></div>' +
       '<h3 class="fr-h6 fr-mt-3w">Organigramme</h3>' +
@@ -1107,13 +1384,13 @@
   var adresse = window.ErgoLab.adresses({
     lire: function () {
       var x = etat.selection && parId[etat.selection];
-      return x ? '/' + etat.vue + '/acteur/' + x.id : etat.vue !== (options.vueOuverture || 'graphe') ? '/' + etat.vue : '';
+      return x ? '/' + (enCercles() ? 'cercles' : etat.vue) + '/acteur/' + x.id : etat.vue !== (options.vueOuverture || 'graphe') ? '/' + etat.vue : '';
     },
     ouvrir: ouvrirAdresse
   });
   function ouvrirAdresse(a) {
-    var m = /^\/(graphe|organigramme|positions|liste)(?:\/acteur\/(.+))?$/.exec(a);
-    etat.vue = m ? m[1] : options.vueOuverture || 'graphe'; etat.vueChoisie = true;
+    var m = /^\/(graphe|cercles|organigramme|positions|liste|matrice)(?:\/acteur\/(.+))?$/.exec(a);
+    etat.vue = m ? (m[1] === 'cercles' ? 'graphe' : m[1]) : options.vueOuverture || 'graphe'; etat.vueChoisie = true; etat.cercles = !!(m && m[1] === 'cercles');
     selectionner(m && m[2] && parId[m[2]] ? m[2] : null);
   }
   var adresseInitiale = adresse.initiale;
@@ -1128,7 +1405,14 @@
     if (rendreApres && !(e.relatedTarget && panneau.contains(e.relatedTarget) && /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.relatedTarget.tagName))) { rendreApres = false; setTimeout(rendrePanneau, 0); }
   });
 
+  function mettreEnAvant(gcle) {
+    etat.exergue = etat.exergue === gcle ? null : gcle;
+    if (etat.selection) { etat.selection = null; etat.panneau = 'liste'; etat.chemin = null; }
+    if (etat.vue === 'graphe') reorganiserEnMouvement(); else rendre();
+    var gb = panneau.querySelector('[data-groupe="' + gcle.replace(/["\\]/g, '\\$&') + '"]'); if (gb) gb.focus();
+  }
   function selectionner(id, focaliser) {
+    if (!id) etat.cercles = false;
     etat.selection = id; etat.chemin = null; etat.cheminVide = false; etat.cheminVers = ''; etat.lienForm = {}; etat.lienEdit = null;
     etat.panneau = id ? 'fiche' : 'liste'; etat.alerte = null;
     var x = parId[id];
@@ -1177,13 +1461,9 @@
     if (!el || el.disabled) return;
     var a = el.getAttribute('data-action');
     if (el.hasAttribute('data-acteur')) { selectionner(el.getAttribute('data-acteur'), true); return; }
-    if (el.hasAttribute('data-groupe')) {
-      var gcle = el.getAttribute('data-groupe');
-      etat.exergue = etat.exergue === gcle ? null : gcle;
-      reorganiserEnMouvement();
-      var gb = panneau.querySelector('[data-groupe="' + gcle.replace(/["\\]/g, '\\$&') + '"]'); if (gb) gb.focus();
-      return;
-    }
+    if (el.hasAttribute('data-groupe')) { mettreEnAvant(el.getAttribute('data-groupe')); return; }
+    if (a === 'cercles') { etat.cercles = !etat.cercles; etat.vue = 'graphe'; etat.chemin = null; rendre(); var bc = panneau.querySelector('[data-action="cercles"]'); if (bc) bc.focus(); return; }
+    if (a === 'ajouter-dates') { ecrire([['AddColumn', options.liens, 'Debut', { type: 'Date', label: 'Début' }], ['AddColumn', options.liens, 'Fin', { type: 'Date', label: 'Fin' }]], 'Colonnes Debut et Fin ajoutées. Renseignez-les en modifiant un lien, ou dans Grist.').then(function () { if (configLab && etat.alerte) configLab.message(etat.alerte.type, etat.alerte.texte); }); return; }
     if (a === 'retour') { var ancien = etat.selection; selectionner(null); var b = panneau.querySelector('[data-acteur="' + ancien + '"]'); if (b) b.focus(); return; }
     if (a === 'effacer-chemin') { etat.chemin = null; etat.cheminVers = ''; rendre(); return; }
     if (a === 'annuler') { etat.brouillon = null; etat.panneau = etat.selection ? 'fiche' : 'liste'; rendre(); return; }
@@ -1261,6 +1541,7 @@
   panneau.addEventListener('submit', function (e) {
     e.preventDefault();
     var f = e.target.getAttribute('data-form');
+    if (f === 'nom-groupe') { var gn = groupeExergue(); if (gn) renommerGroupe(gn, document.getElementById('gg-nom-groupe').value.trim()); return; }
     if (f === 'trouver') {
       var x = acteurParNom(document.getElementById('gg-q').value);
       if (x) { etat.masquesCat[x.categorie] = false; selectionner(x.id, true); }
@@ -1278,6 +1559,7 @@
     if (f === 'modifier-lien') {
       var fe = e.target.elements, idm = num(e.target.getAttribute('data-id')), maj = {};
       [['Type', fe.type.value], ['Force', num(fe.force.value)], ['Sens', fe.sens.value], ['Note', fe.note.value.trim()]].forEach(function (c) { if (DEMO || colonne(options.liens, c[0])) maj[c[0]] = c[1]; });
+      if (lienDate()) { maj.Debut = dateSaisie(fe.debut.value); maj.Fin = dateSaisie(fe.fin.value); if (maj.Debut && maj.Fin && maj.Fin < maj.Debut) { window.ErgoLab.erreurs([[fe.fin, 'La fin doit suivre le début.']]); return; } }
       etat.lienEdit = null;
       ecrire([['UpdateRecord', options.liens, idm, maj]], 'Lien modifié.').then(function () { var r = document.getElementById('gg-ml-' + idm); if (r) r.focus(); });
       return;
@@ -1288,6 +1570,7 @@
       if (!autre || autre === moi) { window.ErgoLab.erreurs([[document.getElementById('gg-vers'), 'Choisissez l\'autre acteur dans la liste proposée.']]); return; }
       var t = options.liens, champs = { De: valeurPour(t, 'De', moi), Vers: valeurPour(t, 'Vers', autre), Type: document.getElementById('gg-type').value,
         Force: num(document.getElementById('gg-force').value), Sens: document.getElementById('gg-sens').value, Note: document.getElementById('gg-note').value.trim() };
+      if (lienDate()) { champs.Debut = dateSaisie(document.getElementById('gg-ndDebut').value); champs.Fin = dateSaisie(document.getElementById('gg-ndFin').value); if (champs.Debut && champs.Fin && champs.Fin < champs.Debut) { window.ErgoLab.erreurs([[document.getElementById('gg-ndFin'), 'La fin doit suivre le début.']]); return; } }
       etat.lienForm = { ouvert: true };
       ecrire([['AddRecord', t, null, champs]], 'Lien ajouté avec ' + autre.nom + '.');
     }
@@ -1295,7 +1578,7 @@
 
   function creerTableLiens() {
     ecrire([['AddTable', 'Liens', [{ id: 'De', type: 'Text' }, { id: 'Vers', type: 'Text' }, { id: 'Type', type: 'Choice', widgetOptions: JSON.stringify({ choices: TYPES_LIENS }) },
-      { id: 'Force', type: 'Int' }, { id: 'Sens', type: 'Choice', widgetOptions: JSON.stringify({ choices: SENS }) }, { id: 'Note', type: 'Text' }]]], 'Table Liens créée. Ajoutez des liens depuis la fiche d\'un acteur.')
+      { id: 'Force', type: 'Int' }, { id: 'Sens', type: 'Choice', widgetOptions: JSON.stringify({ choices: SENS }) }, { id: 'Note', type: 'Text' }, { id: 'Debut', type: 'Date', label: 'Début' }, { id: 'Fin', type: 'Date' }]]], 'Table Liens créée. Ajoutez des liens depuis la fiche d\'un acteur.')
       .then(function () { if (!options.liens) { var o = JSON.parse(JSON.stringify(options)); o.liens = 'Liens'; return enregistrerOptions(o).then(charger).then(rendre); } return null; });
   }
   function ajouterColonnes() {
@@ -1310,6 +1593,7 @@
   document.getElementById('gg-info').addEventListener('click', function (e) {
     var b = e.target.closest('[data-action=ajouter-colonnes]');
     if (b) { b.disabled = true; ajouterColonnes(); }
+    if (e.target.closest('[data-action=quitter-cercles]')) { etat.cercles = false; rendre(); }
   });
   document.getElementById('gg-liste').addEventListener('click', function (e) {
     var b = e.target.closest('[data-acteur]');
@@ -1318,7 +1602,16 @@
   document.querySelectorAll('[data-vue]').forEach(function (b) {
     b.addEventListener('change', function () { etat.vue = b.getAttribute('data-vue'); etat.vueChoisie = true; rendreVue(); adresse.noter(); });
   });
-  document.getElementById('gg-reorganiser').addEventListener('click', function () { positions = {}; sansCapture = true; rendreVue(); });
+  document.getElementById('gg-temps').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-temps]'); if (!b) return;
+    var a = b.getAttribute('data-temps');
+    if (a === 'ouvrir') { etat.date = finDeMois(Math.min(periodeLiens().max, moisDe(Date.now() / 1000))); etat.mouvement = 'non'; rendre(); document.getElementById('gg-date').focus(); }
+    else if (a === 'fermer') { arreterDeroule(); etat.date = null; rendre(); var o = document.querySelector('[data-temps="ouvrir"]'); if (o) o.focus(); }
+    else basculerDeroule();
+  });
+  document.getElementById('gg-temps').addEventListener('input', function (e) { if (e.target.id === 'gg-date') { arreterDeroule(); allerA(num(e.target.value)); } });
+  document.addEventListener('lab-theme', function () { if (graphe && options && acteurs.length) { rendrePanneau(); rendreVue(); } });
+  document.getElementById('gg-reorganiser').addEventListener('click', function () { positions = {}; deplaces = {}; sansCapture = true; rendreVue(); });
   document.getElementById('gg-animer').addEventListener('click', basculerMouvement);
   document.getElementById('gg-export').innerHTML = window.ExportLab.bouton('graphe', { csv: true, png: true, imprimer: true }, { petit: true });
   window.ExportLab.definir('graphe', {
@@ -1328,7 +1621,7 @@
       })));
     },
     png: function () {
-      if (etat.vue === 'liste' || !graphe) throw new Error('La vue Liste n\'a pas d\'image : choisissez une autre vue.');
+      if (etat.vue === 'liste' || etat.vue === 'matrice' || !graphe) throw new Error('Cette vue n\'a pas d\'image : imprimez-la, ou choisissez le graphe.');
       return window.ExportLab.png(etat.vue, graphe.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: getComputedStyle(document.body).backgroundColor === 'rgba(0, 0, 0, 0)' ? '#fff' : getComputedStyle(document.body).backgroundColor }));
     },
     imprimer: function () { window.print(); }

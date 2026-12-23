@@ -59,6 +59,8 @@ with sync_playwright() as p:
     pg.locator('label[for=gg-v-graphe]').click()
     # Analyse du réseau : communautés, mise en avant, taille, mouvement
     if pg.locator('#gg-panneau [data-action=retour]').count(): pg.locator('#gg-panneau [data-action=retour]').click()
+    # Groupes non entourés : la disposition en mouvement, comme avant (les groupes entourés ont leur propre test).
+    pg.evaluate('ggEtat().options.contours = false')
     pg.select_option('#gg-regrouper', 'communautes')
     e = etat()
     verifier('regrouper par proximité : communautés détectées', e['regroupement'] == 'communautes' and len(e['groupes']) >= 3 and pg.locator('[data-groupe]').count() == len(e['groupes']) and 'Autour de' in pg.locator('.gg-groupes').inner_text())
