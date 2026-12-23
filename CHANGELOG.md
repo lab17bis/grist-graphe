@@ -4,6 +4,11 @@ Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans ret
 
 ## En essai (adresse sans numéro, pas encore dans v1)
 
+- Modifier un lien existant (nature, force, sens, précision) sans le supprimer.
+- Chaque écran a son adresse : le bouton Retour du navigateur fonctionne et une page se partage par son lien (hors de Grist ; dans Grist, l'adresse visible reste celle du document).
+- Un champ obligatoire vide ou mal rempli est signalé sous le champ, et le curseur s'y place.
+- Clavier et lecteurs d'écran : à chaque changement d'écran, le titre reçoit le focus ; il est repris dans le titre de l'onglet du navigateur. Seuls les messages courts sont annoncés, pas la page entière.
+- Thème clair, sombre ou automatique : un seul choix dans le pied de page, commun à tous les widgets.
 - Bouton « Exporter », le même dans tous les widgets : tableau (CSV), image, impression ou PDF, copie. Les fichiers sont fabriqués dans le navigateur, avec les filtres en cours.
 - Pied de page : liens obligatoires (mentions légales, données personnelles, cookies) et déclaration d'accessibilité à renseigner dans « En-tête et pied » ; la déclaration suit le modèle officiel et s'affiche depuis la mention du pied de page. L'onglet Publication signale ce qui manque pour une page publique.
 - Volets dépliants : présentation de l'accordéon du DSFR.

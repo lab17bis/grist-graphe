@@ -32,7 +32,14 @@ with sync_playwright() as p:
     pg.locator('summary', has_text='Ajouter un lien').click()
     pg.fill('#gg-vers', 'Médiathèque K'); pg.select_option('#gg-type', 'Conseille'); pg.locator('form[data-form=lien] button').click()
     verifier('ajouter un lien', etat()['aretes'] == 79 and pg.locator('.gg-voisins li', has_text='Médiathèque K').count() == 1)
-    pg.locator('.gg-voisins li', has_text='Médiathèque K').locator('.gg-suppr').click()
+    # Modifier ce lien, sous le lien
+    lien = pg.locator('.gg-voisins li', has_text='Médiathèque K'); lien.locator('[data-modifier-lien]').click()
+    verifier('modifier un lien : formulaire prérempli, focus dedans', pg.locator('.gg-lien-edition [name=type]').input_value() == 'Conseille' and pg.evaluate("document.activeElement.name") == 'type')
+    pg.locator('.gg-lien-edition [name=force]').select_option('3'); pg.locator('.gg-lien-edition [name=note]').fill('Depuis 2024'); pg.locator('.gg-lien-edition [type=submit]').click(); pg.wait_for_timeout(300)
+    verifier('modifier un lien : précision enregistrée, même nombre de liens', 'Depuis 2024' in lien.inner_text() and etat()['aretes'] == 79 and pg.locator('.gg-lien-edition').count() == 0)
+    # Adresse de la fiche : rechargement et bouton Retour
+    verifier('adresse de la fiche', '#/graphe/acteur/' in pg.url)
+    pg.locator('.gg-voisins li', has_text='Médiathèque K').locator('[data-supprimer-lien]').click()
     pg.locator('dialog [data-oui]').click()  # confirmation avant suppression
     verifier('supprimer un lien', etat()['aretes'] == 78)
     # Chemin
