@@ -2,7 +2,7 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
-## En essai (adresse sans numéro, pas encore dans v1)
+## 2026-12-23
 
 - Recherche d'un acteur : le bouton reste en face du champ quand un message d'erreur s'affiche.
 - Tableau plus large que l'écran : il défile aussi au clavier dans Safari.
