@@ -16,7 +16,7 @@ def ouvrir(b, mock, erreurs):
     pg.evaluate('m => { window.MOCK = m; charger(); }', mock)
     return pg, pg.frame_locator('#w')
 def reglages(pg, f):
-    f.locator('.cl-barre .cl-onglets label', has_text='Réglages').click(); f.locator('.cl-sous label', has_text='Liens').click(); pg.wait_for_timeout(800)
+    f.locator('.cl-onglets button', has_text='Réglages').click(); f.locator('.cl-sous button', has_text='Liens').click(); pg.wait_for_timeout(800)
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROME') or None, args=['--no-sandbox'])
     erreurs = []
@@ -42,7 +42,7 @@ with sync_playwright() as p:
     o = pg.evaluate('window.MOCK').get('options') or {}
     ps = o.get('participations', [])
     verifier('enregistré : deux participations, présence filtrée', len(ps) == 2 and any(p.get('table') == 'Presences' and p.get('condition', {}).get('valeur') == 'Présent' for p in ps))
-    f.locator('.cl-barre .cl-onglets label', has_text='Aperçu').click(); pg.wait_for_timeout(1500)
+    f.locator('.cl-onglets button', has_text='Aperçu').click(); pg.wait_for_timeout(1500)
     n = pg.evaluate("document.getElementById('w').contentWindow.document.body.innerText")
     verifier('aucune erreur JavaScript', not erreurs)
     if erreurs: print(erreurs)

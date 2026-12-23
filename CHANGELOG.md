@@ -3,6 +3,9 @@
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
 ## En essai (adresse sans numéro, pas encore dans v1)
+
+- Choix de la vue : contrôle segmenté du DSFR.
+- Éditeur : la barre et ses rubriques suivent le DSFR (navigation principale, puis onglets posés sur le panneau) ; « Enregistrer » est centré dans sa ligne ; sur un écran étroit, la navigation passe dessous et défile.
 - Vue Liste : toutes les colonnes sont visibles sur ordinateur.
 - Supprimer un lien demande une confirmation.
 

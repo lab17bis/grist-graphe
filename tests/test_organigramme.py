@@ -14,8 +14,8 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={'width': 1300, 'height': 950}); erreurs = []
     pg.on('pageerror', lambda e: erreurs.append(str(e)))
     pg.goto(f'http://localhost:{PORT}/'); pg.wait_for_timeout(2500)
-    verifier('ouverture sur le graphe (par défaut)', pg.locator('[data-vue=graphe]').get_attribute('aria-pressed') == 'true')
-    pg.locator('[data-vue=organigramme]').click(); pg.wait_for_timeout(1200)
+    verifier('ouverture sur le graphe (par défaut)', pg.locator('[data-vue=graphe]').is_checked())
+    pg.locator('label[for=gg-v-organigramme]').click(); pg.wait_for_timeout(1200)
     info = pg.locator('#gg-info').inner_text()
     verifier('organigramme : acteurs placés et niveaux annoncés', 'acteurs placés' in info and 'niveaux' in info)
     s = pg.evaluate(OPT)
@@ -39,13 +39,13 @@ with sync_playwright() as p:
     verifier('organigramme : clic sur un acteur ouvre sa fiche', pg.locator('#gg-panneau [data-action=retour]').count() == 1 and cible['name'] in pg.locator('#gg-panneau').inner_text())
     pg.locator('#gg-panneau [data-action=retour]').click()
     # Réglages : sens horizontal, autres liens, vue à l'ouverture.
-    pg.locator('.cl-barre .cl-onglets label', has_text='Réglages').click(); pg.locator('.cl-sous label', has_text='Organigramme').click(); pg.wait_for_selector('#rg-sens', state='attached')
+    pg.locator('.cl-onglets button', has_text='Réglages').click(); pg.locator('.cl-sous button', has_text='Organigramme').click(); pg.wait_for_selector('#rg-sens', state='attached')
     verifier('réglages : rubrique Organigramme', pg.locator('#rg-vue option').count() == 2 and pg.locator('#rg-sens option').count() == 2)
     pg.select_option('#rg-sens', 'horizontal'); pg.select_option('#rg-vue', 'organigramme'); pg.locator('label[for=rg-orgl]').click()
     pg.get_by_role('button', name='Enregistrer').click(); pg.wait_for_timeout(600)
-    pg.locator('.cl-barre .cl-onglets label', has_text='Aperçu').click(); pg.wait_for_timeout(1200)
+    pg.locator('.cl-onglets button', has_text='Aperçu').click(); pg.wait_for_timeout(1200)
     if pg.locator('#gg-panneau [data-action=retour]').count(): pg.locator('#gg-panneau [data-action=retour]').click()
-    pg.locator('[data-vue=organigramme]').click(); pg.wait_for_timeout(1200)
+    pg.locator('label[for=gg-v-organigramme]').click(); pg.wait_for_timeout(1200)
     s = pg.evaluate(OPT); noeuds = {n['id']: n for n in s['data']}
     arbre = [l for l in s['links'] if l.get('lineStyle', {}).get('type') == 'solid']
     verifier('sens horizontal : chaque trait va vers la droite', arbre and all(noeuds[l['target']]['x'] > noeuds[l['source']]['x'] for l in arbre))
@@ -64,7 +64,7 @@ with sync_playwright() as p:
           'lignes': [{'id': 1, 'Nom': 'MARTIN Camille', 'Structure': 2, 'Fusionne_dans': 0}, {'id': 2, 'Nom': 'Camille MARTIN', 'Structure': 2, 'Fusionne_dans': 1}, {'id': 3, 'Nom': 'GARCIA Maxime', 'Structure': 1, 'Fusionne_dans': 0}]}},
         'table': 'Personnes', 'utilisateur': {'email': 'a@b.fr', 'nom': 'A'}}
     pg2.evaluate('m => { window.MOCK = m; charger(); }', m)
-    f2 = pg2.frame_locator('#w'); f2.locator('.gg-filtre').first.wait_for(); pg2.wait_for_timeout(500); f2.locator('[data-vue=organigramme]').click(); pg2.wait_for_timeout(1200)
+    f2 = pg2.frame_locator('#w'); f2.locator('.gg-filtre').first.wait_for(); pg2.wait_for_timeout(500); f2.locator('label[for=gg-v-organigramme]').click(); pg2.wait_for_timeout(1200)
     s2 = pg2.evaluate("() => { var w = document.getElementById('w').contentWindow; return w.echarts.getInstanceByDom(w.document.getElementById('gg-graphe')).getOption().series[0]; }")
     nom = {n['id']: n['name'] for n in s2['data']}
     paires = sorted((nom[l['source']], nom[l['target']]) for l in s2['links'] if l.get('lineStyle', {}).get('type') == 'solid')

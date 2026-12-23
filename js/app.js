@@ -817,7 +817,7 @@
   function rendreVue(douce) {
     majBoutonMouvement();
     if (etat.configOuverte) return;   // la vue est masquée pendant la configuration
-    document.querySelectorAll('[data-vue]').forEach(function (b) { var actif = b.getAttribute('data-vue') === etat.vue; b.classList.toggle('fr-btn--secondary', !actif); b.setAttribute('aria-pressed', String(actif)); });
+    document.querySelectorAll('[data-vue]').forEach(function (b) { b.checked = b.getAttribute('data-vue') === etat.vue; });
     var zone = document.getElementById('gg-graphe'), liste = document.getElementById('gg-liste'), info = document.getElementById('gg-info');
     info.innerHTML = '';
     if (etat.vue === 'liste') { zone.hidden = true; liste.hidden = false; liste.innerHTML = vueListeHtml(); return; }
@@ -1276,7 +1276,7 @@
     if (b) selectionner(b.getAttribute('data-acteur'), true);
   });
   document.querySelectorAll('[data-vue]').forEach(function (b) {
-    b.addEventListener('click', function () { etat.vue = b.getAttribute('data-vue'); etat.vueChoisie = true; rendreVue(); });
+    b.addEventListener('change', function () { etat.vue = b.getAttribute('data-vue'); etat.vueChoisie = true; rendreVue(); });
   });
   document.getElementById('gg-reorganiser').addEventListener('click', function () { positions = {}; sansCapture = true; rendreVue(); });
   document.getElementById('gg-animer').addEventListener('click', basculerMouvement);
