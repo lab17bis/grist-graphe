@@ -2,6 +2,10 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
+## En essai (adresse sans numéro, pas encore dans v1)
+- Vue Liste : toutes les colonnes sont visibles sur ordinateur.
+- Supprimer un lien demande une confirmation.
+
 ## 2026-12-22 (corrections issues de l'audit)
 - Réglages : fermer ou recharger la page avec des réglages non enregistrés demande une confirmation. (Changer de page dans Grist retire le widget sans prévenir : aucun widget ne peut l'empêcher.)
 - Accessibilité des réglages : la rubrique ouverte est annoncée comme titre et comme zone principale de la page.

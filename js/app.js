@@ -795,6 +795,24 @@
       }).join('')) + '</div>';
   }
 
+  // Demande de confirmation avant une suppression définitive : fenêtre modale du DSFR, portée par l'élément <dialog> du
+  // navigateur (focus gardé dans la fenêtre, touche Échap, retour au bouton d'origine). « Annuler » reçoit le focus.
+  function confirmer(titre, texte, bouton, suite) {
+    var origine = document.activeElement, d = document.createElement('dialog');
+    d.className = 'fr-modal fr-modal--opened'; d.setAttribute('aria-labelledby', 'gg-modale-titre');
+    d.innerHTML = '<div class="fr-container fr-container--fluid fr-container-md"><div class="fr-grid-row fr-grid-row--center"><div class="fr-col-12 fr-col-md-8 fr-col-lg-6"><div class="fr-modal__body">' +
+      '<div class="fr-modal__header"><button type="button" class="fr-btn--close fr-btn" data-non>Fermer</button></div>' +
+      '<div class="fr-modal__content"><h1 class="fr-modal__title" id="gg-modale-titre">' + esc(titre) + '</h1><p>' + esc(texte) + '</p></div>' +
+      '<div class="fr-modal__footer"><ul class="fr-btns-group fr-btns-group--right fr-btns-group--inline-reverse fr-btns-group--inline-lg"><li><button type="button" class="fr-btn" data-oui>' + esc(bouton) + '</button></li>' +
+      '<li><button type="button" class="fr-btn fr-btn--secondary" data-non autofocus>Annuler</button></li></ul></div></div></div></div></div>';
+    d.addEventListener('click', function (e) {
+      if (e.target === d || e.target.closest('[data-non]')) d.close();
+      else if (e.target.closest('[data-oui]')) { d.close(); suite(); }
+    });
+    d.addEventListener('close', function () { d.remove(); if (origine && document.contains(origine)) origine.focus(); });
+    document.body.appendChild(d); d.showModal();
+  }
+
   // douce : passer d'une disposition à l'autre en glissant, sans tout redessiner.
   function rendreVue(douce) {
     majBoutonMouvement();
@@ -1165,7 +1183,11 @@
       return;
     }
     if (a === 'creer-liens') { creerTableLiens(); return; }
-    if (el.hasAttribute('data-supprimer-lien')) { ecrire([['RemoveRecord', options.liens, num(el.getAttribute('data-supprimer-lien'))]], 'Lien supprimé.'); }
+    if (el.hasAttribute('data-supprimer-lien')) {
+      confirmer('Supprimer ce lien ?', (el.title || 'Supprimer le lien') + '. Les deux acteurs restent sur le graphe. Cette suppression est définitive.', 'Supprimer', function () {
+        ecrire([['RemoveRecord', options.liens, num(el.getAttribute('data-supprimer-lien'))]], 'Lien supprimé.');
+      });
+    }
   });
   ecouter('change', function (e) {
     var el = e.target;

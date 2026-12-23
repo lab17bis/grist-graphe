@@ -114,3 +114,9 @@ body { background: var(--background-default-grey); color: var(--text-default-gre
 .gg-groupes { margin: 0; }
 .gg-groupes .fr-tag { max-width: 100%; }
 .gg-groupes .gg-pastille { margin-right: .25rem; width: .75rem; height: .75rem; }
+
+/* Vue Liste : aucune colonne coupée sur ordinateur, le texte passe à la ligne. */
+@media (min-width: 48em) {
+  .gg-liste-vue .fr-table__content table { display: table; width: 100%; }
+  .gg-liste-vue .fr-table__content th, .gg-liste-vue .fr-table__content td { white-space: normal; }
+}

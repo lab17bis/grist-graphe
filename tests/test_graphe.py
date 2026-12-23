@@ -33,6 +33,7 @@ with sync_playwright() as p:
     pg.fill('#gg-vers', 'Médiathèque K'); pg.select_option('#gg-type', 'Conseille'); pg.locator('form[data-form=lien] button').click()
     verifier('ajouter un lien', etat()['aretes'] == 79 and pg.locator('.gg-voisins li', has_text='Médiathèque K').count() == 1)
     pg.locator('.gg-voisins li', has_text='Médiathèque K').locator('.gg-suppr').click()
+    pg.locator('dialog [data-oui]').click()  # confirmation avant suppression
     verifier('supprimer un lien', etat()['aretes'] == 78)
     # Chemin
     pg.locator('summary', has_text='Trouver un chemin').click()
