@@ -16,7 +16,7 @@ body { background: var(--background-default-grey); color: var(--text-default-gre
 .gg-principal { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .gg-barre { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; padding: .5rem 1rem; border-bottom: 1px solid var(--border-default-grey); }
 .gg-vues.gg-vues { margin: 0; max-width: 100%; }
-@media (max-width: 30em) { .gg-barre { padding-left: 0; padding-right: 0; } .gg-vues.gg-vues .fr-label { padding-left: .5rem; padding-right: .5rem; } }
+@media (max-width: 30em) { .gg-vues.gg-vues .fr-segmented__elements { flex-wrap: wrap; } .gg-barre { padding-left: 0; padding-right: 0; } .gg-vues.gg-vues .fr-label { padding-left: .5rem; padding-right: .5rem; } }
 .gg-barre > .fr-btn, .gg-mouvement .fr-btn { margin: 0; }
 .gg-mouvement { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; margin-left: auto; }
 .gg-statut { margin: 0 .5rem 0 0; color: var(--text-mention-grey); }
@@ -137,3 +137,48 @@ body { background: var(--background-default-grey); color: var(--text-default-gre
 /* Message d'erreur sous le champ : le bouton reste en face du champ. */
 .gg-trouver:has(.fr-input-group--error) { align-items: flex-start; }
 .gg-trouver:has(.fr-input-group--error) .fr-btn { margin-top: 2.25rem; }
+
+/* Cercles autour d'un acteur, groupe choisi. */
+.gg-cercles { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+.gg-cercles .fr-btn { margin: 0; }
+.gg-groupe-choisi { box-shadow: inset 4px 0 0 0 var(--border-default-blue-france); padding-left: 1rem; }
+.gg-groupe-choisi .gg-trouver { flex-wrap: wrap; }
+.gg-groupe-choisi .gg-trouver .fr-input-group { flex: 1 0 100%; }
+.gg-filtre .gg-groupe-choisi .fr-label { display: block; }
+.gg-dates { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+
+/* Matrice : une case par paire d'acteurs. La force est écrite, la couleur la renforce. */
+.gg-matrice-defile { overflow: auto; max-width: 100%; }
+.gg-matrice { border-collapse: collapse; font-size: .875rem; }
+.gg-matrice thead th { vertical-align: bottom; padding: 0 0 .5rem; font-weight: 400; }
+.gg-matrice__haut { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); max-height: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.25rem; }
+.gg-matrice tbody th { position: sticky; left: 0; z-index: 1; background: var(--background-default-grey); text-align: right; font-weight: 400; padding: 0 .75rem 0 0; white-space: nowrap; max-width: 14rem; overflow: hidden; text-overflow: ellipsis; }
+.gg-case { width: 2.25rem; min-width: 2.25rem; height: 2.25rem; border: 1px solid var(--border-default-grey); text-align: center; font-weight: 700; }
+.gg-case--soi { background: var(--background-contrast-grey); }
+.gg-case--1 { background: #cacafb; color: #161616; }
+.gg-case--2 { background: #5e5ee6; color: #fff; }
+.gg-case--3 { background: #000091; color: #fff; }
+[data-fr-theme="dark"] .gg-case--1 { background: #313178; color: #fff; }
+[data-fr-theme="dark"] .gg-case--2 { background: #5e5ee6; color: #fff; }
+[data-fr-theme="dark"] .gg-case--3 { background: #cacafb; color: #161616; }
+.gg-matrice-legende { display: flex; flex-wrap: wrap; gap: .25rem 1rem; list-style: none; padding: 0; margin: 0 0 1rem; font-size: .875rem; }
+.gg-matrice-legende li { display: inline-flex; align-items: center; gap: .375rem; padding: 0; }
+.gg-matrice-legende .gg-case { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; min-width: 1.5rem; height: 1.5rem; }
+@media (max-width: 48em) { .gg-matrice tbody th { max-width: 8rem; } }
+
+/* Le réseau dans le temps. */
+.gg-temps { flex: none; border-top: 1px solid var(--border-default-grey); padding: .5rem 1rem; }
+.gg-temps__ligne { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.gg-temps__ligne .fr-btn { margin: 0; }
+.gg-temps__date { font-weight: 700; min-width: 9.5rem; }
+.gg-temps__date span:last-child { display: inline-block; }
+.gg-temps__date span:last-child::first-letter { text-transform: uppercase; }
+.gg-temps__curseur { flex: 1 1 12rem; margin: 0; }
+.gg-temps__curseur.gg-temps__curseur::before, .gg-temps__curseur.gg-temps__curseur::after { top: calc(50% - .375rem); }
+.gg-temps__bilan { margin: .25rem 0; font-size: .875rem; }
+.gg-temps__legende { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; list-style: none; padding: 0; margin: 0; font-size: .75rem; }
+.gg-temps__legende li { display: inline-flex; align-items: center; padding: 0; }
+.gg-trait--fini { border-top: 3px dotted var(--text-default-warning); }
+.gg-groupes .fr-tag[aria-pressed="true"] .gg-compte { color: inherit; }
+.gg-trait--neuf { border-top: 5px solid var(--text-default-success); }
+@media print { .gg-temps .fr-btn, .gg-temps__curseur, .gg-cercles .fr-btn { display: none !important; } .gg-matrice-defile { overflow: visible; } }
